@@ -296,10 +296,12 @@ export function impliedValue(
 ): { implied: number; base: number; delta: number; m7d: number; mAge: number; age: number | null } {
   const age = ageDays(asOf, p.listed_at);
   const delta = fit.deltas.get(p.category ?? 'Unknown') ?? 0;
-  const base = Math.exp(fit.a + fit.b * Math.log(p.tvl_usd) + delta);
+  // base is the PURE power-law term; the category delta is a separate factor, so the
+  // dossier waterfall (base x exp(delta) x m7d x mAge) reproduces the implied value.
+  const base = Math.exp(fit.a + fit.b * Math.log(p.tvl_usd));
   const m7d = momentumMult(p.change_7d, fit.median7d);
   const mAge = maturityMult(age, fit.medianAge);
-  return { implied: Math.max(1, Math.round(base * m7d * mAge)), base, delta, m7d, mAge, age };
+  return { implied: Math.max(1, Math.round(base * Math.exp(delta) * m7d * mAge)), base, delta, m7d, mAge, age };
 }
 
 /** The starter's formula (radar-1), kept only so the audit can beat it on the same peers. */
@@ -320,7 +322,9 @@ function medianFactorError(preds: number[], actuals: number[]): number {
 /**
  * The leave-one-out audit on the 128 fit peers: the locked model, the starter and the
  * category-median multiple, each refit per fold. Measured 2026-12-10: locked 84.3%,
- * starter 88.6%, category-median 93.2% MedAPE; factor errors 3.37x vs 5.11x.
+ * starter 88.6%, category-median 93.2% MedAPE; LOO factor errors 3.74x vs 5.11x
+ * (Python full-fit factor error for the locked model is 3.37x; the dossier shows the
+ * more conservative leave-one-out figure, matching the LOO MedAPE beside it).
  */
 export function auditModel(peers: SnapshotProtocol[], asOf: string, excluded: string[]): ModelAudit {
   const actuals = peers.map((p) => p.mcap_usd!);
@@ -519,9 +523,9 @@ export function buildBoard(snapshot: Snapshot, fit: Fit): BoardRow[] {
     model: {
       alpha: round4(fit.a),
       beta_tvl: round4(fit.b),
-      category_delta: round4(s.v.delta),
-      m7d: round4(s.v.m7d),
-      m_age: round4(s.v.mAge),
+      category_delta: s.v.delta,
+      m7d: s.v.m7d,
+      m_age: s.v.mAge,
       base_usd: Math.max(1, Math.round(s.v.base)),
       age_days: s.v.age,
     },

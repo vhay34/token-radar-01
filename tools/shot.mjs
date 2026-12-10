@@ -17,8 +17,10 @@ const shots = [
 ];
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 for (const s of shots) {
+  // A fresh page per shot: same-document hash navigation does not reload, so a
+  // reused page would render the first view three times.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(s.url, { waitUntil: 'load' });
   await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000 });
   await page.waitForTimeout(600);
@@ -27,6 +29,7 @@ for (const s of shots) {
   const bytes = statSync(out).size;
   console.log(`${s.name}: ${bytes} bytes ${bytes <= 524288 ? 'OK' : 'TOO BIG'}`);
   if (bytes > 524288) process.exitCode = 1;
+  await page.close();
 }
 await browser.close();
 console.log('done');
