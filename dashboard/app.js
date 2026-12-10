@@ -97,21 +97,17 @@
   function renderRows() {
     var rows = filtered();
     var html = rows.map(function (r) {
-      var bar = Math.max(2, Math.round(40 * r.implied_value_usd / maxImplied));
+      var bar = Math.max(2, Math.round(28 * r.implied_value_usd / maxImplied));
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="num">' + r.rank + '<br><span class="rr">[' + r.rank_lo + '–' + r.rank_hi + ']</span></td>' +
-        '<td>' + esc(r.name) + (r.watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '<br><span style="color:var(--muted);font-size:12px">' + esc(r.slug) + '</span></td>' +
-        '<td><span class="dot ' + r.comp_density + '"></span>' + esc(r.category || '—') + '</td>' +
-        '<td>' + esc(r.chains.slice(0, 2).join(', ')) + (r.chains.length > 2 ? ' +' + (r.chains.length - 2) : '') + '</td>' +
-        '<td class="num">' + compact(r.tvl_usd) + '</td>' +
-        '<td class="num">' + pct(r.change_7d) + '</td>' +
-        '<td class="num">' + ageFmt(r.age_days) + '</td>' +
+        '<td>' + esc(r.name) + (r.watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '<br><span style="color:var(--muted);font-size:12px">' + esc(r.slug) + ' · <span class="dot ' + r.comp_density + '"></span>' + esc(r.category || '—') + '</span></td>' +
+        '<td class="num">' + compact(r.tvl_usd) + '<br><span style="color:var(--muted);font-size:12px">' + pct(r.change_7d) + ' · ' + ageFmt(r.age_days) + '</span></td>' +
         '<td class="num">' + usd(r.implied_value_usd) + '<span class="bar" style="width:' + bar + 'px"></span></td>' +
         '<td class="num">' + (r.peer_odds * 100).toFixed(1) + '%</td>' +
         '<td class="num">' + usd(r.odds_adj_ev_usd) + '</td>' +
         '<td>' + verdictPill(r.econ.verdict) + '<br><span style="color:var(--muted);font-size:12px">$' + r.econ.netHrCarry.toFixed(0) + '/hr</span></td></tr>';
     }).join('');
-    $('rows').innerHTML = html || '<tr><td colspan="11">No protocols match these filters.</td></tr>';
+    $('rows').innerHTML = html || '<tr><td colspan="7">No protocols match these filters.</td></tr>';
     document.querySelectorAll('#rows tr[data-slug]').forEach(function (tr) {
       tr.addEventListener('click', function () { select(tr.getAttribute('data-slug')); });
     });
@@ -142,7 +138,7 @@
     $('dossier').innerHTML =
       '<h2>#' + row.rank + ' ' + esc(row.name) + '</h2>' +
       '<p class="meta">' + esc(row.slug) + ' · ' + esc(row.category || '—') + ' · TVL ' + compact(row.tvl_usd) +
-      ' · 7d ' + pct(row.change_7d) + ' · age ' + ageFmt(row.age_days) +
+      ' · 7d ' + pct(row.change_7d) + ' · age ' + ageFmt(row.age_days) + ' · chains ' + esc(row.chains.join(', ')) +
       (row.watchlist ? ' · <span class="wl">WATCHLIST</span>' : '') + '</p>' +
       '<span class="badge">Comp density: <b>' + row.comp_density + '</b></span>' +
       '<span class="badge">Live peers in category: <b>' + (D.live.filter(function (l) { return l.category === row.category && l.mcap_usd > 0; }).length) + '</b></span>' +
