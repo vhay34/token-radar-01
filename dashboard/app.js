@@ -81,7 +81,7 @@
   function renderRows() {
     var rows = filtered();
     var html = rows.map(function (r) {
-      var bar = Math.max(2, Math.round(64 * r.implied_value_usd / maxImplied));
+      var bar = Math.max(2, Math.round(40 * r.implied_value_usd / maxImplied));
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="num">' + r.rank + '</td>' +
         '<td>' + esc(r.name) + (r.watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '<br><span style="color:var(--muted);font-size:12px">' + esc(r.slug) + '</span></td>' +

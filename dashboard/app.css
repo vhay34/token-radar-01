@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-syste
 .split{display:grid;grid-template-columns:60% 40%;gap:16px;align-items:start}
 .ledger{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:640px}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{padding:6px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 td:nth-child(3){white-space:normal}
 th{position:sticky;top:0;background:var(--panel2);font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);z-index:1}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
