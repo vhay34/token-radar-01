@@ -2,3 +2,5 @@ out/
 out2/
 shot/
 tools/node_modules/
+input/snapshot.json
+data.js

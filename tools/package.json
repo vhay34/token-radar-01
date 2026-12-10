@@ -1,1 +1,10 @@
-{"dependencies":{"playwright":"^1.49.0"},"name":"token-radar-tools","private":true,"type":"module","version":"1.0.0"}
+{
+  "name": "token-radar-tools",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {"shot": "node shot.mjs"},
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
