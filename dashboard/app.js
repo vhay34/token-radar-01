@@ -100,7 +100,7 @@
       var bar = Math.max(2, Math.round(28 * r.implied_value_usd / maxImplied));
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="num">' + r.rank + '<br><span class="rr">[' + r.rank_lo + '–' + r.rank_hi + ']</span></td>' +
-        '<td>' + esc(r.name) + (r.watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '<br><span style="color:var(--muted);font-size:12px">' + esc(r.slug) + ' · <span class="dot ' + r.comp_density + '"></span>' + esc(r.category || '—') + '</span></td>' +
+        '<td><span class="pname">' + esc(r.name) + (r.watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '</span><span style="color:var(--muted);font-size:12px">' + esc(r.slug) + ' · <span class="dot ' + r.comp_density + '"></span>' + esc(r.category || '—') + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + '<br><span style="color:var(--muted);font-size:12px">' + pct(r.change_7d) + ' · ' + ageFmt(r.age_days) + '</span></td>' +
         '<td class="num">' + usd(r.implied_value_usd) + '<span class="bar" style="width:' + bar + 'px"></span></td>' +
         '<td class="num">' + (r.peer_odds * 100).toFixed(1) + '%</td>' +
