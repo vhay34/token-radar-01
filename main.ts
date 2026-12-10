@@ -1,7 +1,8 @@
-// Token Radar v2 entry (Node 22, standard library only).
+// Token Radar v3 entry (Node 22, standard library only).
 //
 // Reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>), scores every
-// pre-token protocol with the locked power-law model in lib/model.ts, writes the ranked board to
+// pre-token protocol with the locked power-law model in lib/model.ts, adds the audited peer
+// odds, bootstrap rank ranges and pro-rata farm economics, writes the ranked board to
 // /output/board.json, and copies this repository's dashboard/ and screenshots/ to /output. Last,
 // it writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
 //
@@ -92,5 +93,8 @@ process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_fit} live in fit, ${radar.live_excluded} live excluded)\n` +
     `token radar: fit ln(mcap) = ${a.alpha.toFixed(4)} + ${a.beta_tvl.toFixed(4)} ln(tvl), k=${a.k_shrink.toFixed(2)}, median 7d ${a.median_7d.toFixed(2)}%, median age ${a.median_age_days}d\n` +
     `token radar: LOO MedAPE locked ${(a.loo_locked_medape * 100).toFixed(1)}% vs starter ${(a.loo_starter_medape * 100).toFixed(1)}% vs category-median ${(a.loo_catmedian_medape * 100).toFixed(1)}%; factor error ${a.mfe_locked.toFixed(2)}x vs ${a.mfe_starter.toFixed(2)}x\n` +
+    `token radar: value 5-fold wins ${a.value5fold_wins}/5; walk-forward (diagnostic, n=${a.wf_value.n_test}) locked ${(a.wf_value.locked_medape * 100).toFixed(1)}% vs starter ${(a.wf_value.starter_medape * 100).toFixed(1)}%\n` +
+    `token radar: peer odds 5-fold AUC ${a.odds.auc.toFixed(3)} Brier ${a.odds.brier.toFixed(4)} BSS ${(a.odds.bss * 100).toFixed(1)}% ECE5 ${a.odds.ece5.toFixed(3)}; bootstrap top-20 median width ${a.bootstrap.top20_median_width}\n` +
+    `token radar: farm verdicts T-BILL+ ${a.verdict_counts.tbill} / CARRY ${a.verdict_counts.carry} / SKIP ${a.verdict_counts.skip}\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

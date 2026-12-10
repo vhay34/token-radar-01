@@ -54,6 +54,14 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .steps li{margin:0 0 10px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;font-size:13px}
 .steps .ct{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
 .steps .ct b{color:var(--text)}
+.rr{color:var(--muted);font-size:11px}
+.vd{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;font-weight:700;white-space:nowrap}
+.vd.T-BILLp{background:#3fb95022;color:var(--green);border:1px solid #3fb95055}
+.vd.CARRY{background:#d2992222;color:var(--amber);border:1px solid #d2992255}
+.vd.SKIP{background:#f8514922;color:var(--red);border:1px solid #f8514955}
+.tix{display:flex;gap:6px;margin:4px 0 10px}
+.tix button{background:var(--pill);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer}
+.tix button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .note{color:var(--muted);max-width:760px}
 .live-table td,.audit-table td{white-space:normal}
 .excl{color:var(--amber)}
