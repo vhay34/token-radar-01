@@ -13,7 +13,7 @@ Build the best token launch radar. It reads a sealed snapshot of every protocol 
 ## Run it
 
 ```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input input/snapshot.json
 ```
 
 Node 22.18 or later, standard library only. The program writes `out/board.json` (200 rows: the 40-protocol watchlist plus the 160 early pre-token protocols by implied value), `out/data.js`, copies `dashboard/` and `screenshots/`, and writes `out/dossier.json`. Open `out/dashboard/index.html` in a browser; it renders offline.
