@@ -61,11 +61,12 @@ try {
     // Loud pre-capture verification: never silently capture the wrong view.
     const check = await page.evaluate((exp) => {
       const pill = document.querySelector(`#scope-pills .pill[data-scope="${exp.scope}"]`);
+      const sel = document.querySelector('#scope-sel');
       const rows = document.querySelectorAll('#rows tr[data-slug]');
       const first = rows[0] ? rows[0].getAttribute('data-slug') : null;
       const h2 = document.querySelector('#dossier h2');
       return {
-        pillActive: pill ? pill.classList.contains('active') : false,
+        pillActive: pill ? pill.classList.contains('active') : (sel ? sel.value === exp.scope : false),
         rowCount: rows.length,
         firstSlug: first,
         dossier: h2 ? h2.textContent : '',
@@ -94,11 +95,32 @@ try {
         const b = el.getBoundingClientRect();
         return { top: Math.round(b.top), bottom: Math.round(b.bottom), inView: b.top >= 0 && b.bottom <= vh };
       });
+      const wiOut = document.querySelector('#wi-out');
+      const wiB = wiOut ? wiOut.getBoundingClientRect() : null;
+      const cards = [...document.querySelectorAll('#farmnow .fn-card')].map((el) => Math.round(el.getBoundingClientRect().height));
+      const kpi = document.querySelector('#farmnow .fn-card .kpi');
+      const hero = document.querySelector('#farmnow .hero');
+      const status = document.querySelector('#statusbar');
+      const det = document.querySelector('#dossier details');
+      const names = rows.slice(0, 14).map((r) => {
+        const p = r.querySelector('.pname');
+        return p ? { name: p.textContent, truncated: p.scrollWidth > p.clientWidth + 1 } : null;
+      }).filter(Boolean);
+      const cellClips = rows.slice(0, 14).flatMap((r) => [...r.children].map((td, i) => ({ i, clip: td.scrollWidth > td.clientWidth + 1 })).filter((c) => c.clip).map((c) => c.i));
       return {
         inner: [window.innerWidth, vh],
         docScrollW: de.scrollWidth, docClientW: de.clientWidth,
         tableScrollW: tbl ? tbl.scrollWidth : null, tableClientW: tbl ? tbl.clientWidth : null,
         visibleRows, sliders,
+        wiOut: wiB ? { top: Math.round(wiB.top), bottom: Math.round(wiB.bottom), inView: wiB.bottom <= vh } : null,
+        cardHeights: cards,
+        kpiFont: kpi ? getComputedStyle(kpi).fontSize : null,
+        rowHeight: rows[0] ? Math.round(rows[0].getBoundingClientRect().height) : null,
+        heroClipped: hero ? hero.scrollWidth > hero.clientWidth + 1 : null,
+        statusClipped: status ? status.scrollWidth > status.clientWidth + 1 : null,
+        detailsOpen: det ? det.open : null,
+        truncatedNames: names.filter((n) => n.truncated).map((n) => n.name),
+        cellClips: [...new Set(cellClips)],
       };
     });
     console.log(`${s.name}: layout ${JSON.stringify(layout)}`);

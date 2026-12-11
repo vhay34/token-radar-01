@@ -6,7 +6,7 @@
 
 Which pre-token protocol is worth farming next — and what exactly to do with $25k today. Token Radar screens 200 pre-token protocols from the 758 with at least $5M TVL on the sealed 14 Nov 2026 snapshot and ranks them by expected launch value, each with a farm verdict: **14 FARM NOW, 22 MARGINAL, 164 SKIP**.
 
-Actionable $25K Allocation (Sealed 2026-11-14 Snapshot): Deploy $18.0K into MetalX Swap (+$1,011 1-cycle expected net, $109/hr over 12h @ $25/h at 20% airdrop share, above a 4.5% T-bill hurdle; breakeven hold ≤1.88 yrs) and park the remaining $7.0K in 4.5% T-bills under the 0.25% TVL liquidity cap. Across the 200-protocol EV-ranked board, 14 pass FARM NOW, 22 are MARGINAL, and 164 are SKIP. The dashboard's default view is By Yield, so the five hero action cards are the first five table rows; board.json stays ranked By EV and every row shows both ranks.
+Actionable $25K Allocation (Sealed 2026-11-14 Snapshot): Deploy $18.0K into MetalX Swap (+$1,011 1-cycle net (+$84/h net after 4.5% T-bill & 12h×$25/h labor; $109/h pre-labor wage vs $25/h hurdle); breakeven hold ≤1.88 yrs) and park the remaining $7.0K in 4.5% T-bills under the 0.25% TVL liquidity cap. Across the 200-protocol EV-ranked board, 14 pass FARM NOW, 22 are MARGINAL, and 164 are SKIP. The dashboard's default view is By Yield, so the five hero action cards are the first five table rows; board.json stays ranked By EV and every row shows both ranks.
 
 Validation highlights: out-of-sample grouped-CV launch odds AUC 0.768, BSS +22.0%, ECE 0.036 (N=502), 0 leakage hits, placebo PASS (200× label permutation, mean AUC 0.485), exact Python/JS parity (diff = 0).
 

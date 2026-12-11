@@ -30,6 +30,13 @@
   function mult(x) { return '×' + x.toFixed(3); }
   function badgeLabel(v) { return v === 'SKIP · TVL' ? 'TVL DILUTED' : v; }
   function verdictPill(v) { var l = badgeLabel(v); return '<span class="vd ' + l.replace(/\s+/g, '-') + '">' + l + '</span>'; }
+  // display-layer hourly figures: netHr is cycle net over the 12h labor
+  // budget; pre-labor adds the $25/h reservation wage back (engine values
+  // themselves are untouched)
+  var BASE_HOURS = 12, WAGE = 25;
+  function netHr(net) { return Math.round(net / BASE_HOURS); }
+  function signed(n) { return (n < 0 ? '-$' : '+$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+  function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + '/h'; }
 
   // ---- closed-form economics (mirrors lib/model.ts farmEcon + What-If) ----
   // T = hold horizon in years (default 1): carry compounds at 4.5% and labor
@@ -81,9 +88,9 @@
   var cv = O.cv[0];
   var ac0 = A.accounting;
   $('statusbar').innerHTML =
-    'SNAPSHOT 2026-11-14 · <b>' + ac0.total + ' ≥$5M</b> · BOARD <b>' + D.rows.length + ' (' + (ac0.watchlist + ac0.early_sel) + ' MAIN + ' + ac0.off_list + ' OFF-LIST)</b>' +
-    ' · ODDS AUC <b>' + cv.auc.toFixed(3) + ' (N=' + O.n_odds + ')</b> · <b>0 LEAK HITS</b>' +
-    ' · 1-CYCLE HURDLE <b>4.5% + 12H ($300)</b>' +
+    'SNAPSHOT 2026-11-14 · BOARD <b>' + D.rows.length + ' (' + (ac0.watchlist + ac0.early_sel) + ' + ' + ac0.off_list + ' OFF-LIST)</b>' +
+    ' · CV AUC <b>' + cv.auc.toFixed(3) + '</b> · <b>0 LEAK</b>' +
+    ' · HURDLE <b>4.5% + 12H ($300)</b>' +
     ' · <span class="g">' + A.farm.farm_now + ' FARM NOW</span> · ' + A.farm.marginal + ' MARGINAL · ' + A.farm.skip + ' SKIP';
   $('prov').innerHTML =
     'Model: grouped-CV peer odds (AUC ' + cv.auc.toFixed(3) + ', BSS +' + (cv.bss * 100).toFixed(1) + '%, ECE ' + cv.ece5.toFixed(3) + ') + TVL power law (N=' + V.n_fit + ').<br>' +
@@ -117,22 +124,21 @@
     var deploy = topAction.econ.deployUsd;
     var tbill = Math.max(0, 25000 - deploy);
     var td = diag(topAction);
-    hero = '<h2>Where to Deploy $25k Today</h2>' +
-      '<p class="hero"><strong>Top $25K allocation:</strong> deploy <b>' + k1(deploy) + '</b> to <b>' + esc(topAction.name) + '</b> ' +
-      '(<b class="net">+' + signedUsd(topAction.econ.netUsd) + ' 1-cycle net · $' + Math.round(topAction.econ.usdPerHr) + '/hr</b> on 12h @ $25/h, 20% drop share, above 4.5% T-bill)' +
-      (tbill > 0 ? ' + keep <b>' + k1(tbill) + '</b> in 4.5% T-bills (0.25% TVL cap)' : ' — full ticket under the 0.25% TVL cap') + '.</p>' +
-      '<p class="hero2">Horizon &amp; timing check: cycle nets use calibrated ever-TGE odds with 1yr carry (not annualized); ' +
-      esc(topAction.name) + ' breaks even up to ' + td.tbe.toFixed(1) + 'y wait (2yr carry ' + signedUsd(td.net2) +
-      '; uncalibrated 12m-odds stress ' + signedUsd(td.net12) + ' — ' + A.farm.stress_farm_now + '/' + D.rows.length +
-      ' pass strict 12m hurdle). <span class="inspect">Select any card to inspect.</span></p>';
+    hero = '<div class="fn-head"><h2>Where to Deploy $25k Today</h2>' +
+      '<span class="fn-screen">Ever-TGE screen (not annualized) · ' + A.farm.stress_farm_now + '/' + D.rows.length +
+      ' pass strict 12m · 12m stress <span class="stress-amber">' + signedUsd(td.net12) + '</span></span></div>' +
+      '<p class="hero"><strong>Top $25K:</strong> deploy <b>' + k1(deploy) + '</b> to <b>' + esc(topAction.name) + '</b> ' +
+      '(<b class="net">' + signed(topAction.econ.netUsd) + ' 1-cycle net = ' + signedHr(netHr(topAction.econ.netUsd)) + ' net</b> after 4.5% T-bill &amp; 12h×$25/h labor; $' +
+      Math.round(topAction.econ.usdPerHr) + '/h pre-labor)' +
+      (tbill > 0 ? ' + <b>' + k1(tbill) + '</b> T-bills (0.25% TVL cap)' : ' — full ticket under the 0.25% TVL cap') + '.</p>';
   }
   $('farmnow').innerHTML = hero +
     '<div class="fn-cards">' + farmTop.map(function (r, i) {
       var rd = diag(r);
       return '<div class="fn-card' + (i === 0 ? ' top' : '') + '" data-slug="' + esc(r.slug) + '"><div class="l1">#' + (i + 1) + ' ' + esc(r.name) +
         (i === 0 ? ' <span class="topbadge">TOP ACTION</span>' : '') + '</div>' +
-        '<div class="l2">+' + signedUsd(r.econ.netUsd) + ' cycle · $' + Math.round(r.econ.usdPerHr) + '/hr (12h)</div>' +
-        '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + rd.tbe.toFixed(1) + 'y · 12m ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</div></div>';
+        '<div class="l2"><span class="kpi">' + signed(r.econ.netUsd) + '</span> <span class="hr">· ' + signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net</span></div>' +
+        '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + rd.tbe.toFixed(1) + 'y · ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</div></div>';
     }).join('') + '</div>';
   document.querySelectorAll('#farmnow .fn-card').forEach(function (c) {
     c.addEventListener('click', function () { select(c.getAttribute('data-slug')); });
@@ -166,26 +172,19 @@
     });
     return rows;
   }
-  function tierPill(t) {
-    if (t === 'WATCHLIST') return '<span class="wl">WATCHLIST</span>';
-    if (t === 'OFF-LIST') return '<span class="ol">OFF-LIST</span>';
-    return '<span class="earl">EARLY</span>';
-  }
   function renderRows() {
     var rows = filtered();
     $('rows').innerHTML = rows.map(function (r, i) {
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="rr">#' + (i + 1) + ' / EV #' + r.rank + '</td>' +
-        '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.slug) + '"><span class="pname">' + esc(r.name) + '</span>' + tierPill(r.tier) + ' <span class="catline">' + esc(r.category) + '</span></td>' +
+        '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.tier) + ' · ' + esc(r.slug) + '"><span class="pname">' + esc(r.name) + '</span> <span class="catline">' + esc(r.category) + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + ' <span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'neg' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
-        '<td class="num" title="' + usd(r.if_launched_usd) + '">' + compact(r.if_launched_usd) + '</td>' +
-        '<td class="num">' + (r.p_12m * 100).toFixed(1) + '/' + (r.peer_odds * 100).toFixed(1) + '%</td>' +
+        '<td class="num" title="12m ' + (r.p_12m * 100).toFixed(1) + '% · ever ' + (r.peer_odds * 100).toFixed(1) + '%">' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</td>' +
         '<td class="num"><b>' + compact(r.ev_usd) + '</b></td>' +
         '<td class="num rr">[' + r.rank_lo + '–' + r.rank_hi + ']</td>' +
-        '<td class="num ' + (r.econ.netUsd > 0 ? 'pos' : 'neg') + '">' + signedUsd(r.econ.netUsd) + '</td>' +
-        '<td class="num ' + (r.econ.usdPerHr >= 25 ? 'pos' : 'neg') + '">' + signedUsd(r.econ.usdPerHr) + '</td>' +
+        '<td class="num netcell ' + (r.econ.netUsd > 0 ? 'pos' : 'neg') + '">' + signed(r.econ.netUsd) + '</td>' +
         '<td>' + verdictPill(r.display_verdict) + '</td></tr>';
-    }).join('') || '<tr><td colspan="10">No protocols match these filters.</td></tr>';
+    }).join('') || '<tr><td colspan="8">No protocols match these filters.</td></tr>';
     document.querySelectorAll('#rows tr[data-slug]').forEach(function (tr) {
       tr.addEventListener('click', function () { select(tr.getAttribute('data-slug')); });
     });
@@ -201,40 +200,48 @@
     var chainTxt = row.chains.slice(0, 3).join(', ') + (row.chains.length > 3 ? ' +' + (row.chains.length - 3) + ' more' : '');
     var act = actionRank.get(row.slug);
     var dg = diag(row);
+    var ratios = row.live_peers.map(function (l) { return l.ratio; });
+    var peerNames = row.live_peers.map(function (l) { return esc(l.name); }).join(', ');
     $('dossier').innerHTML =
-      '<h2>' + (act ? '#' + act + ' Action · EV #' + row.rank : 'EV #' + row.rank) + ' ' + esc(row.name) + verdictPill(row.display_verdict) + '</h2>' +
+      '<div class="dhead"><h2>' + esc(row.name) + '</h2><span class="actrank">' +
+      (act ? '#' + act + ' Action · EV #' + row.rank : 'EV #' + row.rank) + '</span>' + verdictPill(row.display_verdict) + '</div>' +
       '<p class="meta">' + esc(row.slug) + ' · ' + esc(row.category) + ' · TVL ' + compact(row.tvl_usd) + ' (7d ' + pct(row.change_7d) + ')' +
       ' · age ' + ageFmt(row.age_days) + ' · chains: ' + esc(chainTxt) +
       (row.change_7d !== null && row.change_7d < -5 ? ' · <span class="neg">outflow 7d ' + row.change_7d.toFixed(1) + '%</span>' : '') + '</p>' +
-      '<h3>Probabilities &amp; $25k cycle economics (not annualized)</h3><div class="kv">' +
-      '<span class="lab">Ever-TGE peer odds (calibrated)</span><span class="v">' + (row.peer_odds * 100).toFixed(1) + '%</span>' +
-      '<span class="lab">12m timing heuristic (uncalibrated)</span><span class="v">' + (row.p_12m * 100).toFixed(1) + '%</span>' +
-      '<span class="lab">Expected value (if-launched × p)</span><span class="v">' + usd(row.ev_usd) + '</span>' +
-      '<span class="lab">Deployable (0.25% TVL cap)</span><span class="v">' + usd(e.deployUsd) + '</span>' +
-      '<span class="lab">1-cycle net (ever p, 1yr carry)</span><span class="v">' + signedUsd(e.netUsd) + ' · ' + signedUsd(e.usdPerHr) + '/hr (12h)</span>' +
-      '<span class="lab">Gross 1-cycle / Breakeven wait</span><span class="v">' + pct2(e.yDrop) + ' · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(2) + 'y') + '</span></div>' +
-      '<p class="formnote">Net = Gross (20% drop, ever p) − 4.5% T-bill (1yr) − 12h×$25 labor ($300); breaks even at p ≥ ' +
-      (dg.pbe === null ? '—' : Math.round(dg.pbe * 100) + '%') + ' (1yr)' +
-      (dg.tbe === null ? ' — no breakeven wait at current odds.' : ' or wait ≤ ' + dg.tbe.toFixed(2) + 'y.') + '</p>' +
-      '<p class="stress">Stress checks: 2yr hold ' + signedUsd(dg.net2) + ' · 12m-odds ' + signedUsd(dg.net12) +
-      ' · 10% drop ' + signedUsd(dg.nets10) + ' (' + A.farm.stress_farm_now + '/' + D.rows.length + ' pass strict 12m hurdle)</p>' +
-      '<h3>Nearest live peers — category N=' + liveCatN + '</h3><div class="peers">' + peerLines +
-      '<p class="frame">Peers land ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× of TVL estimate (IQR) — wide on purpose: the model ranks, it does not price.</p>' +
-      '<p class="limits">Cross-sectional peer odds reflect cohort ever-launch rate (no TGE-date survival hazard; older tokenless protocols carry survivor-delay risk). ' +
-      'Valuation IQR ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× and rank CI [' + row.rank_lo + '–' + row.rank_hi +
-      '] mean headline net is a relative screen, not a point forecast.</p></div>' +
-      '<h3>If-launched value — factor waterfall</h3><div class="wf">' +
+      '<h3>1-cycle economics ($25K · not annualized)</h3><div class="kpi-grid">' +
+      '<span class="cell"><span class="lab">Ever-TGE cohort</span><span class="v" title="calibrated ' + (row.peer_odds * 100).toFixed(1) + '%">' + (row.peer_odds * 100).toFixed(0) + '%</span></span>' +
+      '<span class="cell"><span class="lab">12m heuristic</span><span class="v" title="uncalibrated ' + (row.p_12m * 100).toFixed(1) + '%">' + (row.p_12m * 100).toFixed(0) + '%</span></span>' +
+      '<span class="cell"><span class="lab">If-launched/EV</span><span class="v" title="' + usd(row.if_launched_usd) + ' / ' + usd(row.ev_usd) + '">' + compact(row.if_launched_usd) + '/' + compact(row.ev_usd) + '</span></span>' +
+      '<span class="cell"><span class="lab">Deployable (0.25%)</span><span class="v">' + usd(e.deployUsd) + '</span></span>' +
+      '<span class="cell"><span class="lab">1-cycle net (1yr)</span><span class="v">' + signed(e.netUsd) + ' (' + signedHr(netHr(e.netUsd)) + ')</span></span>' +
+      '<span class="cell"><span class="lab">Pre-labor/BE</span><span class="v">$' + Math.round(e.usdPerHr) + '/h · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(1) + 'y') + '</span></span></div>' +
+      '<p class="stress"><span>Stress: 2yr ' + signedUsd(dg.net2) + ' · 12m ' + signedUsd(dg.net12) +
+      ' · 10% drop ' + signedUsd(dg.nets10) + '</span><span class="pass">' + A.farm.stress_farm_now + '/' + D.rows.length + ' pass 12m</span></p>' +
+      '<h3>Peer calibration &amp; uncertainty (' + esc(row.category) + ' N=' + liveCatN + ')</h3>' +
+      '<p class="peer-sum"><b>Nearest ' + row.live_peers.length + ' peers (' + peerNames + '):</b> actual/est ' +
+      Math.min.apply(null, ratios).toFixed(2) + '×–' + Math.max.apply(null, ratios).toFixed(2) + '× · Category IQR ' +
+      V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×</p>' +
+      '<p class="peer-caveat">Screen score, not a point forecast: ever-odds lack a launch clock (older protocols carry delay risk); rank CI [' +
+      row.rank_lo + '–' + row.rank_hi + '] is wide by design.</p>' +
+      '<details><summary>Show peer details (' + row.live_peers.length + '), formula &amp; TVL waterfall ($' +
+      (row.model.base_usd / 1e6).toFixed(2) + 'M → $' + (row.if_launched_usd / 1e6).toFixed(2) + 'M)</summary>' +
+      '<p class="formnote">Net = Gross (20% drop, ever p) − 4.5% T-bill (1yr) − 12h×$25 labor ($300); gross ' + pct2(e.yDrop) +
+      '; breaks even at p ≥ ' + (dg.pbe === null ? '—' : Math.round(dg.pbe * 100) + '%') + ' (1yr)' +
+      (dg.tbe === null ? ' — no breakeven wait at current odds.' : ' or wait ≤ ' + dg.tbe.toFixed(2) + 'y.') +
+      ' Peers land ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× of TVL estimate (IQR) — wide on purpose: the model ranks, it does not price.' +
+      ' Cross-sectional peer odds reflect cohort ever-launch rate (no TGE-date survival hazard; older tokenless protocols carry survivor-delay risk).</p>' +
+      '<div class="peers">' + peerLines + '</div>' +
+      '<div class="wf">' +
       '<span>TVL power-law base</span><span class="v">' + usd(row.model.base_usd) + '</span>' +
       '<span>Category ' + esc(row.category) + '</span><span class="v">' + mult(Math.exp(row.model.delta)) + '</span>' +
       '<span>7-day momentum</span><span class="v">' + mult(row.model.m7d) + '</span>' +
       '<span>Maturity</span><span class="v">' + mult(row.model.mage) + '</span>' +
-      '<span class="tot">If-launched value</span><span class="v tot">' + usd(row.if_launched_usd) + '</span></div>' +
-      '<div class="whatif"><h3>What-If — recompute live (p fixed)</h3>' +
+      '<span class="tot">If-launched value</span><span class="v tot">' + usd(row.if_launched_usd) + '</span></div></details>' +
+      '<div class="whatif"><div class="wi-head"><h3>What-If — recompute live (p fixed)</h3><button id="wi-reset">Reset</button></div>' +
       '<div class="sliders">' +
       '<label>Airdrop share s <span class="val" id="wi-slab"></span><input type="range" id="wi-s" min="5" max="35" step="1" value="20"></label>' +
       '<label>TVL shock k <span class="val" id="wi-klab"></span><input type="range" id="wi-k" min="0" max="7" step="1" value="3"></label>' +
-      '<label>Hold horizon <span class="val" id="wi-tlab"></span><input type="range" id="wi-t" min="0.5" max="3" step="0.25" value="1"></label>' +
-      '<button id="wi-reset">Reset</button></div>' +
+      '<label>Hold horizon <span class="val" id="wi-tlab"></span><input type="range" id="wi-t" min="0.5" max="3" step="0.25" value="1"></label></div>' +
       '<div class="wi-out" id="wi-out"></div></div>';
     state.wi = { s: 0.2, kIdx: 3, T: 1 };
     function updateWi() {
@@ -243,8 +250,10 @@
       $('wi-slab').textContent = Math.round(state.wi.s * 100) + '%';
       $('wi-klab').textContent = k.toFixed(2) + '×';
       $('wi-tlab').textContent = state.wi.T.toFixed(2) + 'y';
-      $('wi-out').innerHTML = 'EV ' + compact(m.ev) + ' · Deploy ' + compact(m.dep) + ' · ' + state.wi.T.toFixed(1) + 'y Net <b>' + signedUsd(m.net) + '</b> · ' +
-        signedUsd(m.hr) + '/hr (' + Math.round(12 * state.wi.T) + 'h) · Gross ' + pct2(m.g) + ' ' + verdictPill(m.badge);
+      var wiNetHr = Math.round(m.net / BASE_HOURS);
+      var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
+      $('wi-out').innerHTML = '<span>' + state.wi.T.toFixed(1) + 'y Net <b>' + signed(m.net) + '</b> (' + signedHr(wiNetHr) + ' net · $' +
+        wiPreLaborHr + '/h pre-labor) · Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) + '%</span>' + verdictPill(m.badge);
     }
     $('wi-s').addEventListener('input', function () { state.wi.s = parseInt($('wi-s').value, 10) / 100; updateWi(); });
     $('wi-k').addEventListener('input', function () { state.wi.kIdx = parseInt($('wi-k').value, 10); updateWi(); });
@@ -287,6 +296,7 @@
   function setScope(s) {
     state.scope = s;
     document.querySelectorAll('#scope-pills .pill').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-scope') === s); });
+    $('scope-sel').value = (s === 'watchlist' || s === 'offlist') ? s : 'all';
     renderRows();
   }
   document.querySelectorAll('#sort-pills .pill').forEach(function (b) {
@@ -295,6 +305,7 @@
   document.querySelectorAll('#scope-pills .pill').forEach(function (b) {
     b.addEventListener('click', function () { setScope(b.getAttribute('data-scope')); });
   });
+  $('scope-sel').addEventListener('change', function () { setScope($('scope-sel').value); });
   $('q').addEventListener('input', function () { state.q = $('q').value; renderRows(); });
   $('cat').addEventListener('change', function () { state.cat = $('cat').value; renderRows(); });
   $('chain').addEventListener('change', function () { state.chain = $('chain').value; renderRows(); });
