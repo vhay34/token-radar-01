@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .badge{font:10.5px ui-monospace,Menlo,Consolas,monospace;color:var(--teal);border:1px solid #2dd4bf44;border-radius:999px;padding:2px 9px}
 .view{padding:8px 20px}
 .hidden{display:none}
-.evidence{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;height:88px;margin-bottom:8px}
+.evidence{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;height:96px;margin-bottom:8px}
 .ev-card{background:linear-gradient(180deg,#182233,#141b28);border:1px solid var(--line);border-top:2px solid var(--teal);border-radius:10px;padding:12px 16px;overflow:hidden;min-width:0}
 .ev-card .lab{font-size:10.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);white-space:nowrap}
 .ev-card .val{font-size:21px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -57,7 +57,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 #scope-sel{width:112px}
 #cat{width:124px}
 #chain{width:108px}
-.split{display:grid;grid-template-columns:minmax(0,1fr) 526px;gap:16px;align-items:start;height:calc(100vh - 372px);min-height:400px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 526px;gap:16px;align-items:start;height:calc(100vh - 380px);min-height:400px}
 .ledger{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;height:100%}
 table{border-collapse:collapse;width:100%;font-size:13px}
 .board-table{table-layout:fixed;font-size:13px}
@@ -137,14 +137,19 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .fit{display:grid;grid-template-columns:260px 1fr;gap:4px 14px;max-width:980px}
 .fit dt{color:var(--muted)}.fit dd{margin:0;font-variant-numeric:tabular-nums}
 @media (max-width:1350px){
-  .evidence{height:80px}.action{height:50px}.hero{height:78px}.fn-card{height:78px;padding:10px 14px}
+  .evidence{height:88px}.action{height:50px}.hero{height:78px}.fn-card{height:78px;padding:10px 14px}
   .toolbar{height:34px}
-  .split{grid-template-columns:minmax(0,1fr) 470px;height:calc(100vh - 331px)}
-  .dossier{padding:12px 14px}
-  .dossier h3{margin:6px 0 3px}
-  .kpi-grid .cell{line-height:1.35}
-  .stress{padding:4px 8px;margin-top:6px}
-  .peer-sum,.peer-caveat{font-size:11px;line-height:1.35}
+  .split{grid-template-columns:minmax(0,1fr) 470px;height:calc(100vh - 339px)}
+  .dossier{padding:10px 14px}
+  .dossier h3{margin:4px 0 2px}
+  .hero-net{font-size:15px;margin:0}
+  .kpi-grid .cell{line-height:1.3}
+  .stress{padding:3px 8px;margin-top:4px}
+  .peer-sum,.peer-caveat{font-size:11px;line-height:1.3}
+  .conf{margin:3px 0 2px;font-size:11px;line-height:1.35}
+  .dossier details{margin-top:3px}
+  .whatif{padding-top:4px}
+  .wi-out{height:30px;margin-top:4px}
   .ev-card{padding:9px 14px}
   .ev-card .val{font-size:18px}
   .ev-card .sub{font-size:10.5px}
