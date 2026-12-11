@@ -168,6 +168,20 @@
       (topAction.peer_odds * 100).toFixed(0) + '% ever · ' + A.farm.farm12 + '/' + D.rows.length +
       ' pass strict 12m · ' + A.farm.marginal + ' marginal</span></div>';
   }
+  // Compact farm plan on the cover hero, derived from the row's own
+  // farm_steps (count + summed gas + cheapest chain); full steps stay
+  // in the inspector. No hard-coded protocol facts.
+  function farmPlanLine(r) {
+    var gas = 0, chain = '';
+    r.farm_steps.forEach(function (s) {
+      var m = s.match(/Cost: \$([0-9.]+)/); if (m) gas += parseFloat(m[1]);
+      var c = s.match(/cheapest chain \(([^)]+)\)/); if (c) chain = c[1];
+    });
+    return '<b>Farm plan</b> (' + r.farm_steps.length + ' steps · gas ~$' + gas.toFixed(2) +
+      '): confirm no token \u2192 2 tranches' + (chain ? ' on ' + esc(chain) : '') +
+      ' \u2192 native ' + esc(r.category) + ' action \u2192 hold 1y, 12h/$300 labor' +
+      ' \u2192 exit \u221235% 7d / TVL&lt;$2M / no TGE in 1y';
+  }
   var heroPanel = '';
   if (topAction) {
     var r0 = topAction, d0 = diag(r0);
@@ -183,7 +197,8 @@
       '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
       compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
       ' · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
-      ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div></div>';
+      ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div>' +
+      '<div class="l4">' + farmPlanLine(r0) + '</div></div>';
   }
   var runners = '<div class="runners">' + yieldTop.slice(1, 4).map(function (r, i) {
       var rd = diag(r);
