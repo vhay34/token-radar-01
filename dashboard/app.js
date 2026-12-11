@@ -177,10 +177,10 @@
       var m = s.match(/Cost: \$([0-9.]+)/); if (m) gas += parseFloat(m[1]);
       var c = s.match(/cheapest chain \(([^)]+)\)/); if (c) chain = c[1];
     });
-    return '<b>Farm plan</b> (' + r.farm_steps.length + ' steps · gas ~$' + gas.toFixed(2) +
-      '): confirm no token \u2192 2 tranches' + (chain ? ' on ' + esc(chain) : '') +
-      ' \u2192 native ' + esc(r.category) + ' action \u2192 hold 1y, 12h/$300 labor' +
-      ' \u2192 exit \u221235% 7d / TVL&lt;$2M / no TGE in 1y';
+    return '<b>Farm plan</b> (' + r.farm_steps.length + ' steps, gas ~$' + gas.toFixed(2) +
+      '): 2 tranches' + (chain ? ' on ' + esc(chain) : '') +
+      ' \u2192 native ' + esc(r.category) + ' action \u2192 hold 1y (12h/$300)' +
+      ' \u2192 exit \u221235% 7d / TVL&lt;$2M / no TGE 1y';
   }
   var heroPanel = '';
   if (topAction) {
