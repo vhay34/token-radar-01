@@ -1,5 +1,4 @@
-// Token Radar dashboard: focal cover, honest-precision deltas.
-// Bands: top bar + tabs, KPI cards, ribbon, hero + runners-up, board.
+// Token Radar dashboard.
 // One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
 // Conditional multi-year cycle net at ever-TGE odds, less 4.5% 1yr
 // carry + $300 labour charged once (not a 1Y return). Tiers: FARM (12M) / CONDITIONAL / MARGINAL / SKIP.
@@ -31,7 +30,7 @@
   var BASE_HOURS = 12, WAGE = 25;
   function netHr(net) { return Math.round(net / BASE_HOURS); }
   function signed(n) { return (n < 0 ? '-$' : '+$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
-  function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + '/h'; }
+  function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + ' per labor hour'; }
 
   // ---- closed-form economics (mirrors lib/model.ts farmEcon + What-If) ----
   var K_STOPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
