@@ -289,7 +289,7 @@
       '<span class="cell"><span class="lab">If-launched/EV</span><span class="v" title="' + usd(row.if_launched_usd) + ' / ' + usd(row.ev_usd) + '">' + compact(row.if_launched_usd) + '/' + compact(row.ev_usd) + '</span></span>' +
       '<span class="cell"><span class="lab">Deployable (0.25%)</span><span class="v">' + usd(e.deployUsd) + '</span></span>' +
       '<span class="cell"><span class="lab">Cycle net (not 1Y)</span><span class="v">' + signed(e.netUsd) + ' (' + signedHr(netHr(e.netUsd)) + ')</span></span>' +
-      '<span class="cell"><span class="lab">Pre-labor/BE</span><span class="v">$' + Math.round(e.usdPerHr) + '/h · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(1) + 'y') + '</span></span></div>' +
+      '<span class="cell"><span class="lab">Pre-labor/BE</span><span class="v">$' + Math.round(e.usdPerHr) + ' per labor hour · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(1) + 'y') + '</span></span></div>' +
       '<p class="stress"><span>Stress: 2yr ' + signedUsd(dg.net2) + ' · 12m ' + signedUsd(dg.net12) +
       ' · 10% drop ' + signedUsd(dg.nets10) + '</span><span class="pass">' + A.farm.farm12 + '/' + D.rows.length + ' pass 12m</span></p>' +
       '<h3>Peer calibration &amp; uncertainty (' + esc(row.category) + ' N=' + liveCatN + ')</h3>' +
