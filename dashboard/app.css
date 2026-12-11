@@ -19,10 +19,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .evidence{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;height:96px;margin-bottom:8px}
 .ev-card{background:linear-gradient(180deg,#182233,#141b28);border:1px solid var(--line);border-top:2px solid var(--teal);border-radius:10px;padding:10px 16px;overflow:hidden;min-width:0}
 .ev-card .lab{font-size:10.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);white-space:nowrap}
-.ev-card .val{font-size:21px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-card .val{font-size:21px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ev-card .val .unit{font-size:11px;color:var(--muted);font-weight:600}
 .ev-card .sub{font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:1px}
-.segbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:4px}
+.segbar{display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:4px}
 .segbar span{display:block;height:100%}
 .action{display:flex;align-items:center;gap:16px;height:56px;margin-bottom:8px;padding:8px 16px;border-radius:10px;background:linear-gradient(90deg,#0c2b1a,#10241c);border:1px solid #3fb95066}
 .act-main{display:flex;flex-direction:column;min-width:0}
@@ -139,7 +139,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 @media (max-width:1350px){
   .evidence{height:88px}.action{height:50px}.hero{height:78px}.fn-card{height:78px;padding:10px 14px}
   .toolbar{height:34px}
-  .split{grid-template-columns:minmax(0,1fr) 470px;height:calc(100vh - 339px)}
+  .split{grid-template-columns:minmax(0,1fr) 470px;height:calc(100vh - 362px)}
   .dossier{padding:10px 14px}
   .dossier h3{margin:4px 0 2px}
   .hero-net{font-size:15px;margin:0}

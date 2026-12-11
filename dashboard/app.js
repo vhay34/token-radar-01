@@ -263,7 +263,7 @@
       '<ul class="conf"><li>EV P25–P75 <b>' + compact(row.ev_usd * V.loo_band.p25) + '–' +
       compact(row.ev_usd * V.loo_band.p75) + '</b> around ' + compact(row.ev_usd) + '</li>' +
       '<li>P10–P90 ' + compact(row.ev_usd * V.loo_band.p10) + '–' + compact(row.ev_usd * V.loo_band.p90) +
-      ' · bands measured ' + Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '% OOS</li></ul>' + rangeBar(row) +
+      ' · bands measured ' + Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '% OOS</li></ul>' +
       (row.verdict_reason ? '<p class="peer-caveat">' + esc(row.verdict_reason) + '</p>' : '') +
       '<details><summary>Show peer details (' + row.live_peers.length + '), formula &amp; value basis (' +
       compact(row.if_launched_usd) + ' size-only)</summary>' +
