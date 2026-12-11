@@ -133,7 +133,8 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .sliders input[type=range]{width:100%;margin:2px 0}
 .sliders .val{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
 .wi-out{display:flex;align-items:center;gap:10px;height:34px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.wi-out .vd{margin-left:auto}
+.wi-out>span:not(.vd){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wi-out .vd{margin-left:auto;flex:none}
 .banner{background:#12233a;border:1px solid #2f81f7;border-radius:8px;padding:12px 16px;margin-bottom:12px}
 .banner h2{margin:0 0 4px;font-size:15px}
 .banner p{margin:0;color:#c9d1d9;font-size:13px}

@@ -332,9 +332,9 @@
       $('wi-tlab').textContent = state.wi.T.toFixed(2) + 'y';
       var wiNetHr = Math.round(m.net / BASE_HOURS);
       var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
-      $('wi-out').innerHTML = '<span>Cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> (' + signedHr(wiNetHr) +
-        ' net · $' + wiPreLaborHr + '/h pre-labor) · Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
-        '%</span>' + verdictPill(m.badge);
+      $('wi-out').innerHTML = '<span title="Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
+        '% · $' + wiPreLaborHr + '/h pre-labor">Cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> · ' + signedHr(wiNetHr) +
+        ' net · $' + wiPreLaborHr + '/h pre</span>' + verdictPill(m.badge);
     }
     $('wi-s').addEventListener('input', function () { state.wi.s = parseInt($('wi-s').value, 10) / 100; updateWi(); });
     $('wi-k').addEventListener('input', function () { state.wi.kIdx = parseInt($('wi-k').value, 10); updateWi(); });
