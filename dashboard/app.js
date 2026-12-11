@@ -164,9 +164,8 @@
   function approx(n) { return (n < 0 ? '~-$' : '~+$') + Math.abs(Math.round(n / 10) * 10).toLocaleString('en-US'); }
   if (topAction) {
     heroHead = '<div class="hero-head"><h2>$25K Action vs EV Leader</h2><span class="split-line">' +
-      'multi-year cycle, not 12m: ' + (topAction.p_12m * 100).toFixed(0) + '% 12m / ' +
-      (topAction.peer_odds * 100).toFixed(0) + '% ever · ' + A.farm.farm12 + '/' + D.rows.length +
-      ' pass strict 12m · ' + A.farm.marginal + ' marginal</span></div>';
+      'downside first — 12m stress above cycle net · ' + A.farm.marginal +
+      ' marginal · multi-year cycle, not 12m</span></div>';
   }
   var heroPanel = '';
   if (topAction) {
