@@ -120,6 +120,8 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .peers{font-size:11px;line-height:1.35;color:var(--muted);margin-top:4px}
 .peers p{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .peers b{color:var(--text);font-weight:600}
+.farmsteps{font-size:11px;line-height:1.4;color:var(--muted);margin:4px 0 0;padding-left:16px}
+.farmsteps li{margin:2px 0}
 .whatif{border-top:1px solid var(--line);margin-top:auto;padding-top:6px}
 .wi-head{display:flex;align-items:center;gap:10px}
 .wi-head h3{margin:0}
@@ -157,6 +159,8 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
   .kpi-grid .cell{line-height:1.35}
   .stress{padding:4px 8px;margin-top:6px}
   .peer-sum,.peer-caveat{font-size:11px;line-height:1.35}
+  .dossier details{margin-top:3px}.dossier summary{font-size:11px}
+  .whatif{padding-top:4px}.wi-out{height:30px;margin-top:4px}
   .ev-card{padding:4px 10px}.segbar{height:5px;margin-top:2px}
   .ev-card .val{font-size:19px}
   .fn-card.hero-main .l2 .kpi{font-size:22px}

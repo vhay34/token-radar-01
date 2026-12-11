@@ -104,7 +104,7 @@ const top5 = board.slice(0, 5).map((r) => `#${r.rank} ${r.slug} EV ${fmtCompact(
 const farmNow = [...board].filter((r) => r.econ.netUsd > 0).sort((x, y) => y.econ.netUsd - x.econ.netUsd).slice(0, 5)
   .map((r) => `${r.slug} ${(r.econ.yDrop * 100).toFixed(2)}% ($${Math.round(r.econ.netUsd)} cycle, $${r.econ.usdPerHr.toFixed(0)}/hr, ${r.econ.verdict})`).join(', ');
 process.stdout.write(
-  `token radar v4.3 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
+  `token radar v4.4 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
     `token radar: fit ln(mcap) = ${a.value.alpha.toFixed(4)} + ${a.value.beta.toFixed(4)} ln(tvl), k=${a.value.k.toFixed(2)}, median 7d ${a.value.median_7d.toFixed(2)}%, median age ${a.value.median_age_days}d\n` +
     `token radar: LOO MedAPE locked ${(a.value.loo_med_ape * 100).toFixed(2)}% vs starter ${(a.value.starter_loo_med_ape * 100).toFixed(2)}% vs category-median ${(a.value.cat_median_loo_med_ape * 100).toFixed(2)}%; factor error ${a.value.factor_error.toFixed(2)}x vs ${a.value.starter_factor_error.toFixed(2)}x\n` +
     `token radar: value 5-fold wins ${a.value.cv5.wins}/5; walk-forward (diagnostic, n=${a.value.walk_forward.n}) locked ${(a.value.walk_forward.locked * 100).toFixed(1)}% vs starter ${(a.value.walk_forward.starter * 100).toFixed(1)}%\n` +
@@ -114,5 +114,5 @@ process.stdout.write(
     `token radar: value LOGO miss x${a.value.stepwise[1]!.med_miss.toFixed(2)} vs flat x${a.value.flat_med_miss.toFixed(2)} rho ${a.value.stepwise[1]!.rho.toFixed(2)} coverage ${(a.value.coverage50 * 100).toFixed(0)}%/${(a.value.coverage80 * 100).toFixed(0)}%; accounting board ${a.accounting.board} + priced ${a.accounting.priced_fit}+${a.accounting.priced_excluded} + unpriced ${a.accounting.unpriced_record} + excluded ${a.accounting.pretoken_excluded} = ${a.accounting.total}\n` +
     `token radar: top By EV: ${top5}\n` +
     `token radar: top farmable (net yield): ${farmNow}\n` +
-    `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
+    `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (evidence + page), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

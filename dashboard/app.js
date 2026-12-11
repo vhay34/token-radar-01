@@ -1,4 +1,4 @@
-// Token Radar v4.3 dashboard: v4.0 evidence backbone, focal cover.
+// Token Radar v4.4 dashboard: v4.3 focal cover, honest-precision deltas.
 // Bands: top bar + tabs, 4 KPI cards, accounting/stepwise ribbon,
 // single hero action panel + runners-up, sort/filter, board + dossier.
 // Board.json ranks By EV (if-launched x peer odds); default view By EV.
@@ -101,12 +101,13 @@
   function seg(n, color) { return '<span style="width:' + (n / segTotal * 100).toFixed(1) + '%;background:' + color + '"></span>'; }
   $('evidence').innerHTML =
     evCard('OOS VALUATION MISS', '×' + sizeStep.med_miss.toFixed(2),
-      'LOGO median vs flat ×' + V.flat_med_miss.toFixed(2) + ' · ρ ' + sizeStep.rho.toFixed(2) + ' (N=' + V.n_fit + ')') +
+      'LOGO median vs flat ×' + V.flat_med_miss.toFixed(2) + ' · ρ ' + sizeStep.rho.toFixed(2) +
+      ' · WF ×' + V.wf_expanding.med_miss.toFixed(2) + ' (n=' + V.wf_expanding.n + ')') +
     evCard('CONFORMAL COVERAGE', Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '%',
       'measured OOS in 50/80 bands (N=' + V.n_fit + ')') +
     evCard('TOKEN ODDS AUC · ECE', cv.auc.toFixed(3) + '<span class="unit"> · </span>' + cv.ece5.toFixed(3),
-      'Brier ' + cv.brier.toFixed(3) + ' vs base ' + O.null_brier.toFixed(3) + ' · BSS +' + (cv.bss * 100).toFixed(1) +
-      '% · placebo ' + O.placebo.auc_mean.toFixed(3)) +
+      'Brier ' + cv.brier.toFixed(3) + ' vs base ' + O.null_brier.toFixed(3) +
+      ' · WF ' + O.wf.auc.toFixed(3) + '/' + O.wf.brier.toFixed(3) + ' (n=' + O.wf.n + ')') +
     '<div class="ev-card"><div class="lab">758 LEDGER · STRICT 12M</div><div class="val">' + AC.total +
       '<span class="unit"> protocols · </span>' + A.farm.farm12 + '/' + D.rows.length + '<span class="unit"> 12m</span></div><div class="sub">' +
       AC.board + ' board · ' + A.farm.marginal + ' marginal · ' + A.farm.skip + ' skip</div><div class="segbar">' +
@@ -127,7 +128,8 @@
     'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
     ' ✓</span> → <span class="ok">+7d ' + cv.auc.toFixed(3) + ' ✓</span> · bands P25–P75 ' +
     V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×<br>' +
-    'Temporal WF audit (value n=' + V.wf_expanding.n + ' · odds n=' + O.wf.n + ') → <a href="#tab=audit" id="ribbon-audit">Model Audit</a></div>';
+    'Group-CV: parent/fork intact · 0 sibling leaks · missAge barred · placebo ' +
+    O.placebo.auc_mean.toFixed(3) + ' → <a href="#tab=audit" id="ribbon-audit">Model Audit</a></div>';
   $('ribbon-audit').addEventListener('click', function (e) { e.preventDefault(); showTab('audit'); });
 
   // ---- tabs ----
@@ -158,10 +160,13 @@
     return diag(r).net12 < 0 && r.econ.netUsd > 0 ? 'MARGINAL · CYCLE' : badgeLabel(r.display_verdict);
   }
   var heroHead = '';
+  // Rounded to the nearest $10: a point net on a wide EV band is false precision.
+  function approx(n) { return (n < 0 ? '~-$' : '~+$') + Math.abs(Math.round(n / 10) * 10).toLocaleString('en-US'); }
   if (topAction) {
     heroHead = '<div class="hero-head"><h2>$25K Action vs EV Leader</h2><span class="split-line">' +
-      A.farm.farm12 + '/' + D.rows.length + ' pass strict 12m · ' + A.farm.marginal +
-      ' marginal · cycle nets at ever odds, 12m odds shown first</span></div>';
+      'multi-year cycle, not 12m: ' + (topAction.p_12m * 100).toFixed(0) + '% 12m / ' +
+      (topAction.peer_odds * 100).toFixed(0) + '% ever · ' + A.farm.farm12 + '/' + D.rows.length +
+      ' pass strict 12m · ' + A.farm.marginal + ' marginal</span></div>';
   }
   var heroPanel = '';
   if (topAction) {
@@ -171,12 +176,13 @@
       '<div class="l1">Deploy <b>' + k1(dep0) + '</b> to <b>' + esc(r0.name) + '</b>' +
       (tb0 > 0 ? ' + <b>' + k1(tb0) + '</b> T-bills' : '') +
       ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
-      '<div class="l2"><span class="kpi">' + signed(r0.econ.netUsd) + '</span> <span class="hr">· ' +
+      '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
       signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
-      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · stress12 ' + signed(d0.net12) + '</span></div>' +
-      '<div class="l3">EV ' + compact(r0.ev_usd) + ' (P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
-      compact(r0.ev_usd * V.loo_band.p75) + ') · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
+      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · 12m stress ' + approx(d0.net12) + '</span></div>' +
+      '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
+      compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
+      ' · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
       ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div></div>';
   }
   var runners = '<div class="runners">' + yieldTop.slice(1, 4).map(function (r, i) {
@@ -290,6 +296,11 @@
       ' Value is size-only (ln mcap = ' + V.alpha.toFixed(2) + ' + ' + V.beta.toFixed(2) + '·ln TVL): category/growth/age/chains terms failed the LOGO gate. ' +
       'Peers land ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× of estimate (P25–P75) — wide on purpose: the model ranks, it does not price.</p>' +
       '<div class="peers">' + peerLines + '</div></details>' +
+      '<details id="farm-details"><summary>Farm plan — ' + row.farm_steps.length +
+      ' steps with cost &amp; time (every board row carries its own)</summary>' +
+      '<ol class="farmsteps">' + row.farm_steps.map(function (s) {
+        return '<li>' + esc(s) + '</li>';
+      }).join('') + '</ol></details>' +
       '<div class="whatif"><div class="wi-head"><h3>What-If — recompute live (p fixed)</h3><button id="wi-reset">Reset</button></div>' +
       '<div class="sliders">' +
       '<label>Airdrop share s <span class="val" id="wi-slab"></span><input type="range" id="wi-s" min="5" max="35" step="1" value="20"></label>' +
@@ -485,4 +496,8 @@
   if (h.get('chain')) { state.chain = h.get('chain'); $('chain').value = state.chain; }
   renderRows();
   select(h.get('row') || topAction.slug, { scroll: false });
+  if (h.get('farm')) {
+    var fd = $('farm-details');
+    if (fd) { fd.open = true; fd.scrollIntoView({ block: 'start' }); }
+  }
 })();

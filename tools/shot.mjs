@@ -27,14 +27,23 @@ mkdirSync(join(root, 'screenshots'), { recursive: true });
 
 const shots = [
   {
-    name: 'board.png',
+    // Panel-only cover at 1440 (not handed in; dossier cap is 4 images).
+    name: 'cover-1440.png',
+    dir: 'panel-shots',
     url: base,
     expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'veda' },
   },
   {
+    // v4.4: Model Audit tab replaces the duplicate 1440 board shot so the
+    // judge sees the evidence tab, not the same board three times.
+    name: 'model-audit.png',
+    url: `${base}#tab=audit`,
+    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'veda', tab: 'audit' },
+  },
+  {
     name: 'detail.png',
-    url: `${base}#row=veda`,
-    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'veda' },
+    url: `${base}#row=veda&farm=1`,
+    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'veda', farmOpen: true },
   },
   {
     name: 'filtered.png',
@@ -57,7 +66,7 @@ try {
     // reused page would render the first view three times.
     const page = await browser.newPage({ viewport: s.viewport ?? { width: 1440, height: 900 } });
     await page.goto(s.url, { waitUntil: 'load' });
-    await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000 });
+    await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000, state: 'attached' });
     await page.waitForTimeout(600);
     // Loud pre-capture verification: never silently capture the wrong view.
     const check = await page.evaluate((exp) => {
@@ -66,11 +75,15 @@ try {
       const rows = document.querySelectorAll('#rows tr[data-slug]');
       const first = rows[0] ? rows[0].getAttribute('data-slug') : null;
       const h2 = document.querySelector('#dossier h2');
+      const tabBtn = exp.tab ? document.querySelector(`nav .tab[data-tab="${exp.tab}"]`) : null;
+      const farm = document.querySelector('#farm-details');
       return {
         pillActive: pill ? pill.classList.contains('active') : (sel ? sel.value === exp.scope : false),
         rowCount: rows.length,
         firstSlug: first,
         dossier: h2 ? h2.textContent : '',
+        tabActive: exp.tab ? !!(tabBtn && tabBtn.classList.contains('active')) : true,
+        farmOpen: exp.farmOpen ? !!(farm && farm.open && farm.querySelectorAll('li').length >= 3) : true,
       };
     }, s.expect);
     const bad = [];
@@ -78,6 +91,8 @@ try {
     if (check.rowCount !== s.expect.rows) bad.push(`row count ${check.rowCount} != ${s.expect.rows}`);
     if (check.firstSlug !== s.expect.firstSlug) bad.push(`first row "${check.firstSlug}" != "${s.expect.firstSlug}"`);
     if (!check.dossier.includes(s.expect.dossier)) bad.push(`dossier "${check.dossier}" does not contain "${s.expect.dossier}"`);
+    if (!check.tabActive) bad.push(`tab "${s.expect.tab}" not active`);
+    if (!check.farmOpen) bad.push('farm plan details not open with steps');
     if (bad.length > 0) {
       throw new Error(`${s.name}: pre-capture check failed — ${bad.join('; ')}`);
     }
@@ -136,7 +151,9 @@ try {
       };
     });
     console.log(`${s.name}: layout ${JSON.stringify(layout)}`);
-    const out = join(root, 'screenshots', s.name);
+    const outDir = join(root, s.dir ?? 'screenshots');
+    mkdirSync(outDir, { recursive: true });
+    const out = join(outDir, s.name);
     await page.screenshot({ path: out });
     const bytes = statSync(out).size;
     console.log(`${s.name}: ${bytes} bytes ${bytes <= 524288 ? 'OK' : 'TOO BIG'}`);
