@@ -26,17 +26,17 @@ const shots = [
   {
     name: 'board.png',
     url: base,
-    expect: { scope: 'all', rows: 200, dossier: 'Byreal', firstSlug: 'sentora' },
+    expect: { scope: 'all', rows: 200, dossier: 'Byreal', firstSlug: 'sentora-curator' },
   },
   {
     name: 'detail.png',
     url: `${base}#row=veda`,
-    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'sentora' },
+    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'sentora-curator' },
   },
   {
     name: 'filtered.png',
-    url: `${base}#scope=watchlist&row=steakhouse`,
-    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'steakhouse' },
+    url: `${base}#scope=watchlist&row=steakhouse-financial`,
+    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'steakhouse-financial' },
   },
 ];
 
