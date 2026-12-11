@@ -179,8 +179,9 @@
     });
     return '<b>Farm plan</b> (' + r.farm_steps.length + ' steps, gas ~$' + gas.toFixed(2) +
       '): 2 tranches' + (chain ? ' on ' + esc(chain) : '') +
-      ' \u2192 native ' + esc(r.category) + ' action \u2192 hold 1y (12h/$300)' +
-      ' \u2192 exit \u221235% 7d / TVL&lt;$2M / no TGE 1y';
+      ' \u2192 native ' + esc(r.category) + ' action \u2192 hold to TGE/BE (12h/$300)' +
+      ' \u2192 exit \u221235% 7d / TVL&lt;$2M / no TGE by BE \u2264' +
+      (diag(r).tbe ? diag(r).tbe.toFixed(1) : '\u2014') + 'y';
   }
   var heroPanel = '';
   if (topAction) {
@@ -191,7 +192,7 @@
       (tb0 > 0 ? ' + <b>' + k1(tb0) + '</b> T-bills' : '') +
       ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
       '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
-      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net · odds ' +
+      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> conditional multi-year cycle net (not 1Y) · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
       (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · 12m stress ' + approx(d0.net12) + '</span></div>' +
       '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
