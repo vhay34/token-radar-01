@@ -163,7 +163,7 @@
           '<div class="l2"><span class="kpi">' + signed(r.econ.netUsd) + '</span> <span class="hr">· ' +
           signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net</span></div>' +
           '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + (rd.tbe ? rd.tbe.toFixed(1) : '—') +
-          'y · 12m ' + (r.p_12m * 100).toFixed(0) + '% · peer-tokened ' + (r.peer_odds * 100).toFixed(0) + '%</div></div>';
+          'y · 12m ' + (r.p_12m * 100).toFixed(0) + '% · peer ' + (r.peer_odds * 100).toFixed(0) + '%</div></div>';
       }).join('') + '</div>';
     document.querySelector('#hero .evlink').addEventListener('click', function () { select(evLeader.slug); });
     document.querySelectorAll('#hero .fn-card').forEach(function (c) {

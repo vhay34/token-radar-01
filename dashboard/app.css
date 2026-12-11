@@ -129,7 +129,16 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .fit{display:grid;grid-template-columns:260px 1fr;gap:4px 14px;max-width:980px}
 .fit dt{color:var(--muted)}.fit dd{margin:0;font-variant-numeric:tabular-nums}
 @media (max-width:1350px){
-  .topbar{height:44px}
+  .topbar{height:44px;gap:10px;padding:0 14px}
+  .brand h1{font-size:16px}.snap{font-size:10.5px}
+  .tab{padding:3px 7px;font-size:12px}
+  .auditline{font-size:10.5px}
+  .view{padding:4px 14px}
+  .hero{margin-bottom:4px}.proof{margin-bottom:4px}.toolbar{margin-bottom:4px;gap:6px}
+  .seg .pill{padding:3px 7px;font-size:12px}
+  .toolbar input{width:118px}
+  #scope-sel{width:100px}#cat{width:108px}#chain{width:92px}
+  .rr{font-size:10px}
   .hero{padding:7px 12px 8px}.hero-title{font-size:15px}.hero-sub{font-size:11px}
   .hero-cards{margin-top:6px}.fn-card{height:70px;padding:7px 12px}
   .fn-card.sel{padding:6px 11px}
