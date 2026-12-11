@@ -110,7 +110,7 @@
     '<div class="ev-card"><div class="lab">758 ACCOUNTING</div><div class="val">758<span class="unit"> → </span>' +
       AC.board + '<span class="unit"> board</span></div><div class="sub">' + AC.priced_fit + ' priced fit +' +
       AC.priced_excluded + ' mcap≤0 · ' + AC.unpriced_record + ' unpriced · ' + AC.pretoken_excluded +
-      ' excluded · never ranked: ' + esc(AC.never_ranked_top[0].name) + ' ' + compact(AC.never_ranked_top[0].tvl_usd) +
+      ' excluded (' + AC.excluded_category + ' category + ' + AC.excluded_versioned + ' versioned)' +
       '</div><div class="segbar">' +
       seg(AC.board, '#3fb950') + seg(AC.priced, '#58a6ff') + seg(AC.unpriced_record, '#d29922') +
       seg(AC.pretoken_excluded, '#8b949e') + '</div></div>' +
