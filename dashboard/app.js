@@ -182,15 +182,15 @@
     var r0 = topAction, d0 = diag(r0);
     var dep0 = r0.econ.deployUsd, tb0 = Math.max(0, 25000 - dep0);
     heroPanel = '<div class="fn-card hero-main" data-slug="' + esc(r0.slug) + '">' +
-      '<div class="l1">Deploy <b>' + k1(dep0) + '</b> to <b>' + esc(r0.name) + '</b>' +
-      (tb0 > 0 ? ' + <b>' + k1(tb0) + '</b> T-bills' : '') +
-      ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
-      '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
-      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net at ever-TGE odds (not 1Y) vs ' +
-      approx(d0.net12) + ' at 12m odds — separate scenarios · odds ' +
+      '<div class="l1">12m verdict: <b>no deploy</b> — ' + A.farm.farm12 + '/' + D.rows.length +
+      ' pass strict 12m · <b>$25K stays in T-bills</b> <span class="tag">STRICT 12M</span></div>' +
+      '<div class="l2"><span class="netlab">Optional multi-year cycle, not 12m: <b>' + esc(r0.name) +
+      '</b> ' + k1(dep0) + (tb0 > 0 ? ' + ' + k1(tb0) + ' T-bills' : '') + ' </span>' +
+      '<span class="kpi">' + approx(r0.econ.netUsd) + '</span><span class="netlab"> cycle net · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
-      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y</span></div>' +
-      '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
+      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · ' + cycleLabel(r0) + '</span></div>' +
+      '<div class="l3">Stress: 2yr ' + approx(d0.net2) + ' · 12m ' + approx(d0.net12) +
+      ' · 10% drop ' + approx(d0.nets10) + ' · EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
       compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
       ' · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
       ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div>' +

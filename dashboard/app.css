@@ -79,7 +79,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 table{border-collapse:collapse;width:100%;font-size:13px}
 .board-table{table-layout:fixed;font-size:12px}
 th,td{padding:3px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.board-table th{height:32px;padding:0 8px}
+.board-table th{height:32px;padding:0 8px;white-space:normal;line-height:1.15}
 .board-table tbody tr{height:40px;cursor:pointer}
 .board-table td{padding:0 8px;vertical-align:middle;line-height:1.25;font-variant-numeric:tabular-nums}
 th{position:sticky;top:0;background:var(--panel2);font-size:10px;text-transform:uppercase;color:var(--muted);z-index:1;padding:3px 4px}
