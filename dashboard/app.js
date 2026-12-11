@@ -100,25 +100,24 @@
   var wfYoung = V.wf_expanding.blocks[V.wf_expanding.blocks.length - 1];
   $('proof').innerHTML =
     proofCol('VALUATION OOS',
-      '×' + sizeStep.med_miss.toFixed(2) + ' LOGO miss vs flat ×' + V.flat_med_miss.toFixed(2) +
+      '×' + sizeStep.med_miss.toFixed(2) + ' LOGO vs flat ×' + V.flat_med_miss.toFixed(2) +
       ' · ρ ' + sizeStep.rho.toFixed(2) + ' · N=' + V.n_fit,
       'bands ' + Math.round(V.coverage50 * 100) + '/' + Math.round(V.coverage80 * 100) +
-      ' in 50/80 · WF ×' + V.wf_expanding.med_miss.toFixed(2) + ' (n=' + V.wf_expanding.n +
-      ', youngest ×' + wfYoung.med_miss.toFixed(2) + ')') +
+      ' · WF ×' + V.wf_expanding.med_miss.toFixed(2) + ' n=' + V.wf_expanding.n +
+      ' · youngest ×' + wfYoung.med_miss.toFixed(2)) +
     proofCol('ODDS OOS (PEER-TOKENED)',
       'AUC ' + cv.auc.toFixed(3) + ' · Brier ' + cv.brier.toFixed(3) + ' · BSS +' +
-      (cv.bss * 100).toFixed(1) + '% · ECE ' + cv.ece5.toFixed(3),
-      'placebo ' + O.placebo.auc_mean.toFixed(3) + ' · WF AUC ' + O.wf.auc.toFixed(3) +
-      ' Brier ' + O.wf.brier.toFixed(3) + ' (N=' + O.n_odds + ')') +
+      (cv.bss * 100).toFixed(1) + '%',
+      'ECE ' + cv.ece5.toFixed(3) + ' · placebo ' + O.placebo.auc_mean.toFixed(3) +
+      ' · WF ' + O.wf.auc.toFixed(3) + '/' + O.wf.brier.toFixed(3)) +
     proofCol('ABLATION + ANTI-LEAK',
-      'size-only + 6 odds terms kept; V1–V5 / O1–O4 rejected',
-      'naive−grouped ΔAUC ' + (O.naive.auc - cv.auc >= 0 ? '+' : '') + (O.naive.auc - cv.auc).toFixed(4) +
-      ' · sibling inflation ≈ 0 · audit tab') +
+      'kept: size-only + 6 odds terms',
+      'V1–V5/O1–O4 rejected · ΔAUC naive ' + (O.naive.auc - cv.auc).toFixed(4)) +
     proofCol('ACCOUNTING 758',
-      AC.total + ' = ' + AC.board + ' board + ' + AC.priced_fit + ' fit + ' + AC.priced_excluded +
-      ' + ' + AC.unpriced_record + ' + ' + AC.pretoken_excluded + ' excl',
-      'sha256 ' + AC.checksum.slice(0, 8) + '… · curator ' + AC.segments.curator_board + '/' +
-      AC.board + ' tagged · strict 12m ' + A.farm.fast12 + '/' + D.rows.length);
+      AC.total + ' = ' + AC.board + '+' + AC.priced_fit + '+' + AC.priced_excluded +
+      '+' + AC.unpriced_record + '+' + AC.pretoken_excluded + ' excl',
+      'curator ' + AC.segments.curator_board + '/' + AC.board + ' tagged · sha256 ' +
+      AC.checksum.slice(0, 8) + '…');
 
   // ---- tabs ----
   var tabs = document.querySelectorAll('nav .tab');
