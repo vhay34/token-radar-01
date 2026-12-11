@@ -120,6 +120,8 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .peers{font-size:11px;line-height:1.35;color:var(--muted);margin-top:4px}
 .peers p{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .peers b{color:var(--text);font-weight:600}
+.farmsteps{font-size:11px;line-height:1.4;color:var(--muted);margin:4px 0 0;padding-left:16px}
+.farmsteps li{margin:2px 0}
 .whatif{border-top:1px solid var(--line);margin-top:auto;padding-top:6px}
 .wi-head{display:flex;align-items:center;gap:10px}
 .wi-head h3{margin:0}
