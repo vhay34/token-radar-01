@@ -190,7 +190,7 @@
       ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
       '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
       signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net at ever-TGE odds (not 1Y) vs ' +
-      approx(d0.net12) + ' at 12m odds — separate scenarios, not an average · odds ' +
+      approx(d0.net12) + ' at 12m odds — separate scenarios · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
       (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y</span></div>' +
       '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
