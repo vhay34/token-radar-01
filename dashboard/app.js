@@ -332,7 +332,7 @@
       $('wi-tlab').textContent = state.wi.T.toFixed(2) + 'y';
       var wiNetHr = Math.round(m.net / BASE_HOURS);
       var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
-      $('wi-out').innerHTML = '<span>' + state.wi.T.toFixed(1) + 'y Net <b>' + signed(m.net) + '</b> (' + signedHr(wiNetHr) +
+      $('wi-out').innerHTML = '<span>Cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> (' + signedHr(wiNetHr) +
         ' net · $' + wiPreLaborHr + '/h pre-labor) · Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
         '%</span>' + verdictPill(m.badge);
     }
