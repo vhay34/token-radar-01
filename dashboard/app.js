@@ -143,11 +143,11 @@
         '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.slug) + '"><span class="pname">' + esc(r.name) + '</span>' + tierPill(r.tier) + ' <span class="catline">' + esc(r.category) + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + ' <span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'neg' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
         '<td class="num" title="' + usd(r.if_launched_usd) + '">' + compact(r.if_launched_usd) + '</td>' +
-        '<td class="num">' + (r.p_12m * 100).toFixed(1) + '% / ' + (r.peer_odds * 100).toFixed(1) + '%</td>' +
+        '<td class="num">' + (r.p_12m * 100).toFixed(1) + '/' + (r.peer_odds * 100).toFixed(1) + '%</td>' +
         '<td class="num"><b>' + compact(r.ev_usd) + '</b></td>' +
         '<td class="num rr">[' + r.rank_lo + '–' + r.rank_hi + ']</td>' +
-        '<td class="num ' + (r.econ.netUsd > 0 ? 'pos' : 'neg') + '">' + signedUsd(r.econ.netUsd) + '/yr</td>' +
-        '<td class="num ' + (r.econ.usdPerHr >= 25 ? 'pos' : 'neg') + '">' + signedUsd(r.econ.usdPerHr) + '/hr</td>' +
+        '<td class="num ' + (r.econ.netUsd > 0 ? 'pos' : 'neg') + '">' + signedUsd(r.econ.netUsd) + '</td>' +
+        '<td class="num ' + (r.econ.usdPerHr >= 25 ? 'pos' : 'neg') + '">' + signedUsd(r.econ.usdPerHr) + '</td>' +
         '<td>' + verdictPill(r.display_verdict) + '</td></tr>';
     }).join('') || '<tr><td colspan="10">No protocols match these filters.</td></tr>';
     document.querySelectorAll('#rows tr[data-slug]').forEach(function (tr) {
