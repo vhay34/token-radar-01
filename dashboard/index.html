@@ -7,30 +7,28 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="statusbar" id="statusbar"></div>
-<header class="mast">
-  <div class="title">
-    <h1>Token Radar</h1>
-    <p class="sub">$25K 1-cycle ever-TGE decisions · 20% drop share, 12h @ $25/h (not annualized).</p>
-  </div>
-  <p class="prov" id="prov"></p>
+<header class="topbar">
+  <div class="brand"><h1>Token Radar</h1><span class="snap" id="snap"></span></div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Radar Board <span id="count-radar"></span></button>
+    <button class="tab" data-tab="ledger" role="tab" aria-selected="false">758 Ledger</button>
+    <button class="tab" data-tab="live" role="tab" aria-selected="false">Live Comps <span id="count-live"></span></button>
+    <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
+  </nav>
+  <div class="badges" id="badges"></div>
 </header>
-<nav class="tabs" role="tablist" aria-label="Views">
-  <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Pre-Token Radar <span id="count-radar"></span></button>
-  <button class="tab" data-tab="live" role="tab" aria-selected="false">Live Comps <span id="count-live"></span></button>
-  <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
-</nav>
 <section id="view-radar" class="view">
-  <div class="farmnow" id="farmnow" aria-label="Where to deploy $25k today"></div>
+  <div class="evidence" id="evidence" aria-label="Out-of-sample evidence"></div>
+  <div class="ribbon" id="ribbon" aria-label="Accounting and stepwise validation"></div>
+  <div class="hero" id="hero" aria-label="EV leader and top yield actions"></div>
   <div class="toolbar" role="search">
     <div class="seg" id="sort-pills" role="group" aria-label="Sort board">
-      <button data-sort="yield" class="pill active" title="By Yield: net farm yield desc">By Yield</button>
-      <button data-sort="ev" class="pill" title="By EV: expected value desc">By EV</button>
-      <button data-sort="size" class="pill" title="By Size: TVL desc">By Size</button>
+      <button data-sort="ev" class="pill active" title="By EV: expected value desc (board.json rank)">By EV</button>
+      <button data-sort="yield" class="pill" title="By Yield: 1-cycle net desc">By Yield</button>
+      <button data-sort="size" class="pill" title="By TVL desc">By TVL</button>
     </div>
     <div class="seg" id="scope-pills" role="group" aria-label="Filter board">
       <button data-scope="all" class="pill active">All 200</button>
-      <button data-scope="farm" class="pill farm" id="scope-farm">Farm Now</button>
       <button data-scope="marginal" class="pill" id="scope-marginal">Marginal</button>
       <button data-scope="skip" class="pill" id="scope-skip">Skip</button>
     </div>
@@ -48,19 +46,26 @@
   <div class="split">
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
-        <colgroup><col style="width:84px"><col style="width:142px"><col style="width:98px"><col style="width:78px"><col style="width:60px"><col style="width:74px"><col style="width:82px"><col style="width:94px"></colgroup>
-        <thead><tr><th>Rank</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / calibrated ever-TGE peer odds">12M/Ever</th><th class="num">EV</th><th class="num">Rank CI</th><th class="num" title="1-cycle expected net at ever-TGE odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">Net Cycle</th><th>Action</th></tr></thead>
+        <colgroup><col style="width:10%"><col style="width:20%"><col style="width:11%"><col style="width:9%"><col style="width:20%"><col style="width:11%"><col style="width:7%"><col style="width:12%"></colgroup>
+        <thead><tr><th>Rank + CI</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / calibrated ever-TGE peer odds">Odds 12M/Ever</th><th class="num" title="Implied EV with conformal P25-P75 range bar (log scale)">Implied EV</th><th class="num" title="1-cycle expected net at ever-TGE odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">25K Net (1Y)</th><th class="num" title="Rank by 1-cycle net desc">Yield #</th><th>Verdict</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Default view By Yield (1-cycle net); board.json stays ranked By EV (if-launched value × peer launch odds) — the Rank column shows view rank / EV rank. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share, 4.5% T-bill + 12h labor ($300) over a 1yr carry; cycle nets use ever-TGE odds and are not annualized.</p>
+      <p class="hint">Board ranks By EV (if-launched value × peer launch odds); Yield # ranks the same rows by 1-cycle net. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share, 4.5% T-bill + 12h labor ($300) over a 1yr carry; cycle nets use ever-TGE odds and are not annualized. FARM (12M) requires a positive 12m-odds stress net; CONDITIONAL requires surviving a 2-year carry.</p>
     </div>
     <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
   </div>
 </section>
-<section id="view-live" class="view hidden">
-  <p class="note">Live-token protocols are the market's own values, never a model's. The fit used the 128 with a positive market cap; the 16 at or below zero are listed as excluded — a log fit cannot use them.</p>
+<section id="view-ledger" class="view hidden">
+  <p class="note" id="ledger-note"></p>
   <table class="live-table">
-    <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>7d</th><th>Model implied</th><th>Miss</th><th>In fit</th></tr></thead>
+    <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Bucket</th><th>Reason</th></tr></thead>
+    <tbody id="ledger-rows"></tbody>
+  </table>
+</section>
+<section id="view-live" class="view hidden">
+  <p class="note">Live-token protocols are the market's own values, never a model's. The size-only fit used the 128 with a positive market cap; the 16 at or below zero are listed as excluded — a log fit cannot use them. Actual/est is the residual the conformal bands are built from.</p>
+  <table class="live-table">
+    <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th><th class="num">Model implied</th><th class="num">Actual/Est</th><th class="num">Miss</th><th>In fit</th></tr></thead>
     <tbody id="live-rows"></tbody>
   </table>
 </section>
@@ -69,41 +74,7 @@
   <div class="banner" id="banner"></div>
   <div class="acct" id="accounting" aria-label="Snapshot accounting"></div>
   <div class="valid" id="validation" aria-label="Validation tables"></div>
-  <p class="note">Leave-one-out error on the 128 live-token peers with a positive market cap. Live DeFi mcap/TVL spans &gt;100×, so any TVL-based estimate is order-of-magnitude: the table shows which model is least wrong, not a precise price.</p>
-  <table class="audit-table">
-    <thead><tr><th>Model</th><th>Leave-one-out median error</th><th>Median factor error</th></tr></thead>
-    <tbody id="audit-rows"></tbody>
-  </table>
-  <dl class="fit" id="fit-list"></dl>
-  <p class="note" id="excluded-note"></p>
-  <h2>Value model — 5-fold cross-validation</h2>
-  <p class="note">Category-stratified 5-fold CV on the 128 fit peers; each fold refits model + starter on its own 4/5, then predicts the held-out 1/5.</p>
-  <table class="audit-table">
-    <thead><tr><th>Fold</th><th>This model — median error</th><th>Starter — median error</th></tr></thead>
-    <tbody id="cv5-rows"></tbody>
-  </table>
-  <h2>Peer odds — grouped cross-validation (Model B)</h2>
-  <p class="note" id="odds-note"></p>
-  <table class="audit-table">
-    <thead><tr><th>Evaluation</th><th>AUC</th><th>Brier</th><th>Brier skill vs null</th><th>ECE5</th></tr></thead>
-    <tbody id="odds-rows"></tbody>
-  </table>
-  <h2>Odds calibration — quintiles (out-of-fold)</h2>
-  <table class="audit-table">
-    <thead><tr><th>Quintile</th><th>Mean predicted</th><th>Empirical rate</th><th>n</th></tr></thead>
-    <tbody id="quin-rows"></tbody>
-  </table>
-  <h2>Bootstrap rank ranges &amp; farm verdicts</h2>
-  <p class="note" id="bootstrap-note"></p>
-  <p class="note" id="farm-audit-note"></p>
-  <table class="audit-table">
-    <thead><tr><th>Farm verdict</th><th>Rows</th><th>Meaning</th></tr></thead>
-    <tbody id="verdict-rows"></tbody>
-  </table>
-  <h2>Leakage &amp; discipline audit</h2>
-  <p class="note">Signals that leak the answer are barred, not fitted. The odds model is reported with its honest ceiling and its failures, not just its wins.</p>
-  <dl class="fit" id="leak-list"></dl>
-  <p class="note" id="wf-note"></p>
+  <div id="audit-body"></div>
 </section>
 <script src="../data.js"></script>
 <script src="app.js"></script>

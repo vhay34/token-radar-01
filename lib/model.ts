@@ -1,32 +1,42 @@
-// Token Radar v3.5 — "radar-3.5-ev-odds" (Gemini R12 locked spec, 2026-12-11).
+// Token Radar v4.0 — "radar-4.0-evidence" (Gemini R17 spec, 2026-12-11).
+//   Evidence-first cover; engine upgrades admitted only through strict
+//   grouped-CV gates (AUC up AND Brier down for odds; log-RMSE AND median
+//   multiplicative miss down for value). Value: size-only TVL power law —
+//   category/growth/age/chains terms all failed the LOGO gate and were
+//   dropped from production (stepwise table in the audit). Odds: + log
+//   family size (structural, names only, no token labels) + winsorised 7d
+//   TVL change; spline age, smaller EB m, chain features and the TVL x
+//   category interaction were tested and rejected. Tiers (Option 1):
+//   FARM (12M) iff 12m-odds net > 0; CONDITIONAL iff ever net > 0 and
+//   2yr-carry net > 0; MARGINAL iff gross beats the T-bill; else SKIP.
 //   Ranking: By EV (expected value = if-launched value x peer launch odds).
 //   implied_value_usd in board.json IS the EV (the kit gate requires it
 //   non-increasing with rank); if_launched_usd carries the conditional value.
 //   Value: sublinear TVL power law on 128 live-token peers with mcap > 0
-//   (ln(mcap) = alpha + beta ln TVL), Empirical-Bayes category shrinkage and
-//   bounded 7d / maturity modifiers. LOO MedAPE 84.29% — the model ranks,
-//   it does not price precisely.
-//   Odds (Model B): L2 logistic (lambda = 0.25) on the 502 DeFi-eligible
-//   protocols (306 with a token record / 196 pre-token), 4 features —
-//   ln TVL, ln(1+age), its square, Empirical-Bayes category rate (m = 80,
-//   fit inside each CV fold). Grouped 5x10 CV (families kept intact):
-//   AUC ~0.766, BSS ~+21.7%. change_7d (sign gate) and chain count (no lift)
-//   were tested and rejected; no sibling/family-token feature (leakage).
-//   p = clamp(sigmoid(eta), 0, 1). p_12m is a clamped timing diagnostic
-//   only: (p(age+365) - p(age)) / max(1 - p(age), 1e-9), clamped to [0, 1];
-//   it never drives the farm engine (stress split disclosed in the audit).
+//   (ln(mcap) = alpha + beta ln TVL), size-only in production. LOGO median
+//   multiplicative miss vs the flat-multiple baseline and nested conformal
+//   band coverage are reported in the audit — the model ranks, it does not
+//   price precisely.
+//   Odds: L2 logistic (lambda = 0.25) on the 502 DeFi-eligible protocols
+//   (306 with a token record / 196 pre-token), 6 features — ln TVL,
+//   ln(1+age), its square, Empirical-Bayes category rate (m = 80, fit inside
+//   each CV fold), log family size, winsorised 7d TVL change. Grouped 5x10
+//   CV (parent families kept intact); admission stepwise + placebo in audit.
+//   p = clamp(sigmoid(eta), 0, 1). p_12m is a clamped timing diagnostic:
+//   (p(age+365) - p(age)) / max(1 - p(age), 1e-9), clamped to [0, 1]; it
+//   gates the FARM (12M) tier and the stress disclosure, never the EV.
 //   Farm (one engine everywhere): deploy D = min($25k, 0.25% of TVL), idle
 //   capital stays in T-bills; g = p * s * if-launched / TVL at s = 20% over
 //   a 1-year campaign cycle; hr = D (g - 4.5%) / 12 vs a $25/hr reservation
-//   wage; Net = D (g - 4.5%) - $300. FARM NOW iff Net > 0, MARGINAL iff
-//   Net <= 0 and g > 4.5%, else SKIP (SKIP - TVL display at TVL >= $1B).
+//   wage; Net = D (g - 4.5%) - $300. Tiers per Option 1 above (SKIP - TVL
+//   display variant at TVL >= $1B).
 //   Board 200 = 40 watchlist + 18 off-list + 142 early, unified exclusion
 //   filter; watchlist never dropped. Bootstrap joint refit B = 300.
 // Determinism: seed 20261114, sorted JSON keys, no Math.random / Date.
 
 import { createHash } from 'node:crypto';
 
-export const MODEL_VERSION = 'radar-3.5-ev-odds';
+export const MODEL_VERSION = 'radar-4.0-evidence';
 
 export interface ProtocolRow {
   slug: string;
@@ -47,6 +57,7 @@ export interface ModelFit {
   k: number;
   median7d: number;
   medianAge: number;
+  medianChains: number;
   deltas: Record<string, number>;
   n: number;
 }
@@ -54,12 +65,13 @@ export interface ModelFit {
 export interface OddsFit {
   p0: number;
   cat: Record<string, [number, number]>; // [with record, total]
+  chain: Record<string, [number, number]>;
   medAgeDays: number;
-  muTvl: number; sdTvl: number;
-  muAge: number; sdAge: number;
-  muAge2: number; sdAge2: number;
+  mu: Record<string, number>;
+  sd: Record<string, number>;
   m: number;
   lambda: number;
+  features: string[];
 }
 
 export interface FarmEcon {
@@ -74,7 +86,7 @@ export interface FarmEcon {
   usdPerHr: number; // implied hourly wage D (g - r_f) / 12, vs $25/hr
   sBreakeven: number;
   horizonYears: number;
-  verdict: 'FARM NOW' | 'MARGINAL' | 'SKIP';
+  verdict: 'FARM (12M)' | 'CONDITIONAL' | 'MARGINAL' | 'SKIP';
   tvlExitUsd: number;
 }
 
@@ -100,8 +112,8 @@ export interface BoardRow {
   p_raw: number;
   ev_usd: number;
   // Display tier: SKIP - TVL is a display variant of SKIP at TVL >= $1B
-  // (dilution); it never overrides FARM NOW / MARGINAL and counts as SKIP.
-  display_verdict: 'FARM NOW' | 'MARGINAL' | 'SKIP' | 'SKIP · TVL';
+  // (dilution); it never overrides FARM (12M) / CONDITIONAL / MARGINAL.
+  display_verdict: 'FARM (12M)' | 'CONDITIONAL' | 'MARGINAL' | 'SKIP' | 'SKIP · TVL';
   verdict_reason: string | null;
   model: {
     base_usd: number; delta: number; m7d: number; mage: number;
@@ -129,7 +141,10 @@ export interface ModelAudit {
     starter_factor_error: number; cat_median_loo_med_ape: number;
     loo_band: { p10: number; p25: number; p75: number; p90: number };
     excluded_slugs: string[];
-    stepwise: { label: string; loo_med_ape: number }[];
+    stepwise: { label: string; med_miss: number; log_rmse: number; med_ape: number; rho: number; within3: number; kept: boolean }[];
+    flat_med_miss: number;
+    coverage50: number; coverage80: number;
+    logo_groups: number;
     walk_forward: { n: number; locked: number; starter: number };
     cv5: { wins: number; folds: { fold: number; locked: number; starter: number; win: boolean }[] };
   };
@@ -143,13 +158,19 @@ export interface ModelAudit {
     quintiles: { quintile: number; n: number; mean_pred: number; empirical_rate: number; n_pos: number }[];
     null_brier: number;
     clamped_p12: number;
+    stepwise: { label: string; auc: number; brier: number; kept: boolean }[];
+    features: string[];
   };
   bootstrap: { b: number; seed: number; top20_median_width: number; all_median_width: number; max_width: number; wide_count: number };
-  farm: { s_base: number; ticket_usd: number; farm_now: number; marginal: number; skip: number; skip_tvl: number; stress_farm_now: number; stress_marginal: number; stress_skip: number; stress_max_g: number };
+  farm: { s_base: number; ticket_usd: number; farm12: number; conditional: number; marginal: number; skip: number; skip_tvl: number; net_positive: number; stress_max_g: number };
   accounting: {
     total: number; priced: number; symbol_only: number; gecko_symbol: number; pre_token: number;
     watchlist: number; off_list: number; dropped_off: number; above_cexver: number;
     early_sel: number; early_unselected: number; early_dropped: number;
+    board: number; priced_fit: number; priced_excluded: number; unpriced_record: number;
+    pretoken_excluded: number; excluded_category: number; excluded_versioned: number;
+    excluded_sibling: number; excluded_name: number;
+    never_ranked_top: { name: string; category: string; tvl_usd: number }[];
   };
   exclusions: { excluded_categories: string[]; sibling_rejected: string };
 }
@@ -162,6 +183,9 @@ export interface RadarData {
   rows: RadarRow[];
   live: BoardRow[];
   accounting: ModelAudit['accounting'];
+  // Every one of the 758 snapshot protocols with its ledger bucket:
+  // [name, category, tvl_usd, bucket, reason] sorted by TVL desc.
+  ledger: [string, string, number, string, string][];
 }
 
 const WATCHLIST = [
@@ -393,10 +417,12 @@ export function fitModel(peers: ProtocolRow[]): ModelFit {
   const { deltas, k } = categoryDeltas(peers, alpha, beta);
   const g7 = peers.filter((p) => p.change_7d !== null).map((p) => p.change_7d!);
   const ages = peers.map(ageDays).filter((a): a is number => a !== null);
-  return { alpha, beta, k, median7d: median(g7), medianAge: median(ages), deltas, n: peers.length };
+  return { alpha, beta, k, median7d: median(g7), medianAge: median(ages), medianChains: median(peers.map((p) => Math.log1p(p.chains.length))), deltas, n: peers.length };
 }
-export interface ValuePredOpts { useCat: boolean; useM7d: boolean; useMage: boolean; clip7: boolean }
-export const LOCKED_VALUE_OPTS: ValuePredOpts = { useCat: true, useM7d: true, useMage: true, clip7: true };
+export interface ValuePredOpts { useCat: boolean; useM7d: boolean; useMage: boolean; useChains?: boolean; clip7: boolean }
+// Production value model is size-only: every extra term failed the strict
+// LOGO admission gate (log-RMSE and median miss both down) — see auditModel.
+export const LOCKED_VALUE_OPTS: ValuePredOpts = { useCat: false, useM7d: false, useMage: false, useChains: false, clip7: true };
 export function valuePred(p: ProtocolRow, fit: ModelFit, opts: ValuePredOpts = LOCKED_VALUE_OPTS): number {
   const age = ageDays(p);
   const d = opts.useCat ? fit.deltas[p.category ?? 'Unknown'] ?? 0 : 0;
@@ -409,25 +435,20 @@ export function valuePred(p: ProtocolRow, fit: ModelFit, opts: ValuePredOpts = L
   if (opts.useMage && age !== null && Math.log1p(fit.medianAge) !== 0) {
     mage = 1 + 0.10 * clamp((Math.log1p(age) - Math.log1p(fit.medianAge)) / Math.log1p(fit.medianAge), -1, 1);
   }
-  return Math.max(1, Math.round(Math.exp(fit.alpha + fit.beta * Math.log(p.tvl_usd)) * Math.exp(d) * m7d * mage));
+  let mch = 1;
+  if (opts.useChains) {
+    mch = 1 + 0.10 * clamp(Math.log1p(p.chains.length) - fit.medianChains, -1, 1);
+  }
+  return Math.max(1, Math.round(Math.exp(fit.alpha + fit.beta * Math.log(p.tvl_usd)) * Math.exp(d) * m7d * mage * mch));
 }
 export function impliedValue(p: ProtocolRow, fit: ModelFit): number {
   return valuePred(p, fit, LOCKED_VALUE_OPTS);
 }
 export function valueParts(p: ProtocolRow, fit: ModelFit): { base: number; delta: number; m7d: number; mage: number } {
-  const age = ageDays(p);
+  // Production is size-only, so the waterfall is a single step: base is the
+  // if-launched value and every rejected modifier is exactly neutral.
   const base = Math.exp(fit.alpha + fit.beta * Math.log(p.tvl_usd));
-  const delta = fit.deltas[p.category ?? 'Unknown'] ?? 0;
-  let m7d = 1;
-  if (p.change_7d !== null) {
-    const c7 = clamp(p.change_7d, -20, 20);
-    m7d = 1 + 0.12 * clamp((c7 - fit.median7d) / 30, -1, 1);
-  }
-  let mage = 1;
-  if (age !== null && Math.log1p(fit.medianAge) !== 0) {
-    mage = 1 + 0.10 * clamp((Math.log1p(age) - Math.log1p(fit.medianAge)) / Math.log1p(fit.medianAge), -1, 1);
-  }
-  return { base, delta, m7d, mage };
+  return { base, delta: 0, m7d: 1, mage: 1 };
 }
 export function starterPred(p: ProtocolRow): number {
   const age = ageDays(p) ?? 365;
@@ -493,20 +514,67 @@ export function auditModel(peers: ProtocolRow[]): ModelAudit['value'] {
       : median(peers.filter((_, j) => j !== i).map((q) => q.mcap_usd! / q.tvl_usd));
     catErrs.push(Math.abs(held.tvl_usd * ratio - held.mcap_usd!) / held.mcap_usd!);
   }
-  // Stepwise: TVL only -> +category -> locked (all terms). Placebo: shuffled mcap.
-  const specs: { label: string; opts: ValuePredOpts }[] = [
-    { label: 'TVL only', opts: { useCat: false, useM7d: false, useMage: false, clip7: true } },
-    { label: 'TVL + category', opts: { useCat: true, useM7d: false, useMage: false, clip7: true } },
-    { label: 'Locked (TVL + category + 7d + age)', opts: LOCKED_VALUE_OPTS },
+  // Stepwise LOGO admission (parent groups are singletons among the 128
+  // priced peers, so LOGO = LOO here; group count reported). A term is kept
+  // only if BOTH log-RMSE and median multiplicative miss fall vs the
+  // production size-only model. Only size itself survives vs the flat
+  // baseline; category / growth / age / chains and the shuffled-growth
+  // placebo are all rejected and stay out of production.
+  const valMetrics = (preds: number[]) => {
+    const r = peers.map((q, i) => Math.log(q.mcap_usd! / preds[i]!));
+    const miss = r.map((x) => Math.exp(Math.abs(x)));
+    return {
+      med_miss: median(miss),
+      log_rmse: Math.sqrt(r.reduce((a, x) => a + x * x, 0) / r.length),
+      med_ape: median(peers.map((q, i) => Math.abs(preds[i]! - q.mcap_usd!) / q.mcap_usd!)),
+      rho: spearman(preds, peers.map((q) => q.mcap_usd!)),
+      within3: miss.filter((m) => m <= 3).length / miss.length,
+    };
+  };
+  const flatPreds = peers.map((q, i) => {
+    const tr = peers.filter((_, j) => j !== i);
+    return q.tvl_usd * Math.exp(median(tr.map((t) => Math.log(t.mcap_usd! / t.tvl_usd))));
+  });
+  const sizeOpts: ValuePredOpts = { useCat: false, useM7d: false, useMage: false, useChains: false, clip7: true };
+  const stepSpecs: { label: string; opts: ValuePredOpts }[] = [
+    { label: '+ size power law (production)', opts: sizeOpts },
+    { label: '+ shrunk category', opts: { ...sizeOpts, useCat: true } },
+    { label: '+ 7d growth modifier', opts: { ...sizeOpts, useM7d: true } },
+    { label: '+ age modifier', opts: { ...sizeOpts, useMage: true } },
+    { label: '+ chain-count modifier', opts: { ...sizeOpts, useChains: true } },
   ];
-  const stepwise = specs.map(({ label, opts }) => ({
-    label,
-    loo_med_ape: median(looErrors(peers, opts).errs),
-  }));
-  const rng = mulberry32(SEED);
-  const shuffledMcap = shuffled(peers.map((p) => p.mcap_usd!), rng);
-  const placeboPeers = peers.map((p, i) => ({ ...p, mcap_usd: shuffledMcap[i]! }));
-  stepwise.push({ label: 'Placebo (shuffled mcap)', loo_med_ape: median(looErrors(placeboPeers, LOCKED_VALUE_OPTS).errs) });
+  const flatM = valMetrics(flatPreds);
+  const sizeM = valMetrics(looErrors(peers, sizeOpts).preds);
+  const stepwise = [
+    { label: 'Flat median multiple (baseline)', ...flatM, kept: false },
+    ...stepSpecs.map(({ label, opts }) => {
+      const m = valMetrics(looErrors(peers, opts).preds);
+      const kept = label.startsWith('+ size')
+        ? m.med_miss < flatM.med_miss && m.log_rmse < flatM.log_rmse
+        : m.med_miss < sizeM.med_miss && m.log_rmse < sizeM.log_rmse;
+      return { label, ...m, kept };
+    }),
+  ];
+  const rng = mulberry32(SEED + 4242);
+  const shuffled7 = shuffled(peers.map((q) => q.change_7d), rng);
+  const placeboPeers = peers.map((q, i) => ({ ...q, change_7d: shuffled7[i]! }));
+  const placeboPreds = placeboPeers.map((q, i) =>
+    valuePred(q, fitModel(placeboPeers.filter((_, j) => j !== i)), { ...sizeOpts, useM7d: true }));
+  const placeboM = valMetrics(placeboPreds);
+  stepwise.push({
+    label: 'Placebo: shuffled 7d growth', ...placeboM,
+    kept: placeboM.med_miss < sizeM.med_miss && placeboM.log_rmse < sizeM.log_rmse,
+  });
+  // Nested conformal coverage of the production size-only model: each peer's
+  // band comes from the other peers' LOGO residuals.
+  let cov50 = 0;
+  let cov80 = 0;
+  for (let i = 0; i < peers.length; i++) {
+    const other = res.filter((_, j) => j !== i).sort((a, b) => a - b);
+    if (res[i]! >= quantile(other, 0.25) && res[i]! <= quantile(other, 0.75)) cov50++;
+    if (res[i]! >= quantile(other, 0.10) && res[i]! <= quantile(other, 0.90)) cov80++;
+  }
+  const logoGroups = new Set(peers.map((q) => rootOf(q.name))).size;
   // Temporal walk-forward diagnostic: train on the oldest 70% by listed_at
   // (largest age in days), test on the newest 30%.
   const dated = peers.filter((p) => ageDays(p) !== null).sort((a, b) => ageDays(b)! - ageDays(a)!);
@@ -538,6 +606,10 @@ export function auditModel(peers: ProtocolRow[]): ModelAudit['value'] {
     loo_band: looBand,
     excluded_slugs: [],
     stepwise,
+    flat_med_miss: flatM.med_miss,
+    coverage50: cov50 / peers.length,
+    coverage80: cov80 / peers.length,
+    logo_groups: logoGroups,
     walk_forward: { n: teW.length, locked: wfLocked, starter: wfStarter },
     cv5: { wins, folds: foldRows },
   };
@@ -571,43 +643,102 @@ function popSd(xs: number[]): number {
 }
 const meanOf = (xs: number[]): number => xs.reduce((s, v) => s + v, 0) / xs.length;
 
-export function oddsFitParams(rows: ProtocolRow[], labels?: number[]): OddsFit {
+export interface OddsSpec { features: string[]; mCat: number }
+// Production spec: base four + log family size + winsorised 7d change, the
+// only additions that passed the strict grouped-CV admission gate.
+export const ODDS_SPEC: OddsSpec = {
+  features: ['logTvl', 'age', 'age2', 'catEB', 'logFam', 'wins7'],
+  mCat: ODDS_M,
+};
+export const ODDS_BASE_SPEC: OddsSpec = {
+  features: ['logTvl', 'age', 'age2', 'catEB'],
+  mCat: ODDS_M,
+};
+
+/** Family sizes from names only (no token labels): root -> member count. */
+export function familyCounts(prots: ProtocolRow[]): Map<string, number> {
+  const fam = new Map<string, number>();
+  for (const p of prots) {
+    const r = rootOf(p.name);
+    fam.set(r, (fam.get(r) ?? 0) + 1);
+  }
+  return fam;
+}
+
+function ebZ(cnt: Record<string, [number, number]>, key: string, m: number, p0: number): number {
+  const [k, n] = cnt[key] ?? [0, 0];
+  const pc = clamp((k + m * p0) / (n + m), 1e-6, 1 - 1e-6);
+  const p0c = clamp(p0, 1e-6, 1 - 1e-6);
+  return Math.log(pc / (1 - pc)) - Math.log(p0c / (1 - p0c));
+}
+
+/** Raw (unstandardised) feature values; every input is snapshot-observable
+ *  before any token exists — no mcap/gecko/symbol/sibling-token fields. */
+function oddsRawFeatures(
+  p: ProtocolRow, fit: OddsFit, famOf: Map<string, number>, mCat: number, ageOverride?: number,
+): Record<string, number> {
+  const age = ageOverride ?? ageDays(p) ?? fit.medAgeDays;
+  const la = Math.log1p(Math.max(age, 0));
+  return {
+    logTvl: Math.log(p.tvl_usd),
+    age: la,
+    age2: la * la,
+    sp1: la,
+    sp2: Math.max(0, la - Math.log1p(180)),
+    sp3: Math.max(0, la - Math.log1p(720)),
+    sp4: Math.max(0, la - Math.log1p(1800)),
+    catEB: ebZ(fit.cat, p.category ?? 'Unknown', mCat, fit.p0),
+    chainEB: ebZ(fit.chain, p.chains[0] ?? 'None', 20, fit.p0),
+    chainHHI: p.chains.length ? 1 / p.chains.length : 1,
+    logFam: Math.log(famOf.get(rootOf(p.name)) ?? 1),
+    wins7: clamp(p.change_7d ?? 0, -30, 30) / 30,
+  };
+}
+
+export function oddsFitParams(
+  rows: ProtocolRow[], labels: number[] | undefined, famOf: Map<string, number>, spec: OddsSpec = ODDS_SPEC,
+): OddsFit {
   const y = labels ?? rows.map((p) => (hasRecord(p) ? 1 : 0));
   const cat: Record<string, [number, number]> = {};
+  const chain: Record<string, [number, number]> = {};
   rows.forEach((p, i) => {
     const c = p.category ?? 'Unknown';
     cat[c] ??= [0, 0];
     cat[c]![0] += y[i]!;
     cat[c]![1] += 1;
+    const ch = p.chains[0] ?? 'None';
+    chain[ch] ??= [0, 0];
+    chain[ch]![0] += y[i]!;
+    chain[ch]![1] += 1;
   });
   const ages = rows.map(ageDays).filter((a): a is number => a !== null);
-  const medAgeDays = median(ages);
-  const ltv = rows.map((p) => Math.log(p.tvl_usd));
-  const lage = rows.map((p) => Math.log1p(Math.max(ageDays(p) ?? medAgeDays, 0)));
-  const lage2 = lage.map((v) => v * v);
-  return {
-    p0: meanOf(y), cat, medAgeDays,
-    muTvl: meanOf(ltv), sdTvl: popSd(ltv),
-    muAge: meanOf(lage), sdAge: popSd(lage),
-    muAge2: meanOf(lage2), sdAge2: popSd(lage2),
-    m: ODDS_M, lambda: ODDS_LAMBDA,
+  const fit: OddsFit = {
+    p0: meanOf(y), cat, chain, medAgeDays: median(ages),
+    mu: {}, sd: {}, m: spec.mCat, lambda: ODDS_LAMBDA, features: spec.features,
   };
+  const raws = rows.map((p) => oddsRawFeatures(p, fit, famOf, spec.mCat));
+  for (const name of spec.features) {
+    if (name === 'interTvlCat') continue;
+    const col = raws.map((r) => r[name]!);
+    fit.mu[name] = meanOf(col);
+    fit.sd[name] = popSd(col);
+  }
+  return fit;
 }
-export function oddsFeatures(p: ProtocolRow, fit: OddsFit, ageOverride?: number): number[] {
-  const [k, n] = fit.cat[p.category ?? 'Unknown'] ?? [0, 0];
-  const p0c = clamp(fit.p0, 1e-6, 1 - 1e-6);
-  const pc = clamp((k + fit.m * fit.p0) / (n + fit.m), 1e-6, 1 - 1e-6);
-  const zCat = Math.log(pc / (1 - pc)) - Math.log(p0c / (1 - p0c));
-  const age = ageOverride ?? ageDays(p) ?? fit.medAgeDays;
-  const la = Math.log1p(Math.max(age, 0));
-  return [
-    1,
-    (Math.log(p.tvl_usd) - fit.muTvl) / fit.sdTvl,
-    (la - fit.muAge) / fit.sdAge,
-    (la * la - fit.muAge2) / fit.sdAge2,
-    zCat,
-  ];
+
+export function oddsFeatures(
+  p: ProtocolRow, fit: OddsFit, famOf: Map<string, number>, ageOverride?: number,
+): number[] {
+  const raw = oddsRawFeatures(p, fit, famOf, fit.m, ageOverride);
+  const z: Record<string, number> = {};
+  for (const name of fit.features) {
+    if (name === 'interTvlCat') continue;
+    z[name] = (raw[name]! - fit.mu[name]!) / fit.sd[name]!;
+  }
+  return [1, ...fit.features.map((name) =>
+    name === 'interTvlCat' ? (z.logTvl ?? 0) * (z.catEB ?? 0) : z[name]!)];
 }
+
 function fitLogreg(X: number[][], y: number[], lam: number): number[] {
   const d = X[0]!.length;
   const w = new Array(d).fill(0);
@@ -636,29 +767,34 @@ function fitLogreg(X: number[][], y: number[], lam: number): number[] {
   }
   return w;
 }
-export function fitOdds(rows: ProtocolRow[], labels?: number[]): { fit: OddsFit; w: number[] } {
-  const fit = oddsFitParams(rows, labels);
-  const X = rows.map((p) => oddsFeatures(p, fit));
+
+export function fitOdds(
+  rows: ProtocolRow[], labels: number[] | undefined, famOf: Map<string, number>, spec: OddsSpec = ODDS_SPEC,
+): { fit: OddsFit; w: number[] } {
+  const fit = oddsFitParams(rows, labels, famOf, spec);
+  const X = rows.map((p) => oddsFeatures(p, fit, famOf));
   const y = labels ?? rows.map((p) => (hasRecord(p) ? 1 : 0));
   return { fit, w: fitLogreg(X, y, ODDS_LAMBDA) };
 }
-export function oddsRaw(p: ProtocolRow, fit: OddsFit, w: number[], ageOverride?: number): number {
-  const feats = oddsFeatures(p, fit, ageOverride);
+export function oddsRaw(
+  p: ProtocolRow, fit: OddsFit, w: number[], famOf: Map<string, number>, ageOverride?: number,
+): number {
+  const feats = oddsFeatures(p, fit, famOf, ageOverride);
   let eta = 0;
   for (let j = 0; j < w.length; j++) eta += feats[j]! * w[j]!;
   return sigmoid(clamp(eta, -30, 30));
 }
-export function peerOdds(p: ProtocolRow, fit: OddsFit, w: number[]): number {
-  return clamp(oddsRaw(p, fit, w), 0, 1);
+export function peerOdds(p: ProtocolRow, fit: OddsFit, w: number[], famOf: Map<string, number>): number {
+  return clamp(oddsRaw(p, fit, w, famOf), 0, 1);
 }
-export function peerOdds12mRaw(p: ProtocolRow, fit: OddsFit, w: number[]): number {
+export function peerOdds12mRaw(p: ProtocolRow, fit: OddsFit, w: number[], famOf: Map<string, number>): number {
   const aEff = ageDays(p) ?? fit.medAgeDays;
-  const p1 = oddsRaw(p, fit, w, aEff);
-  const p2 = oddsRaw(p, fit, w, aEff + 365);
+  const p1 = oddsRaw(p, fit, w, famOf, aEff);
+  const p2 = oddsRaw(p, fit, w, famOf, aEff + 365);
   return (p2 - p1) / Math.max(1 - p1, 1e-9);
 }
-export function peerOdds12m(p: ProtocolRow, fit: OddsFit, w: number[]): number {
-  return clamp(peerOdds12mRaw(p, fit, w), 0, 1);
+export function peerOdds12m(p: ProtocolRow, fit: OddsFit, w: number[], famOf: Map<string, number>): number {
+  return clamp(peerOdds12mRaw(p, fit, w, famOf), 0, 1);
 }
 export function aucMetric(labels: number[], scores: number[]): number {
   const pos = scores.filter((_, i) => labels[i] === 1);
@@ -721,7 +857,10 @@ export function groupedFolds(rows: ProtocolRow[], k: number, seed: number): numb
   }
   return folds;
 }
-function runGroupedCv(rows: ProtocolRow[], repeats: number, labelsOverride?: number[]): { agg: Omit<OddsCvOut, 'label'>; oof: number[]; labels: number[] } {
+function runGroupedCv(
+  rows: ProtocolRow[], repeats: number, famOf: Map<string, number>,
+  spec: OddsSpec = ODDS_SPEC, labelsOverride?: number[],
+): { agg: Omit<OddsCvOut, 'label'>; oof: number[]; labels: number[] } {
   const y = labelsOverride ?? rows.map((p) => (hasRecord(p) ? 1 : 0));
   const perRep: Omit<OddsCvOut, 'label'>[] = [];
   let oof: number[] = new Array(rows.length).fill(0);
@@ -732,8 +871,8 @@ function runGroupedCv(rows: ProtocolRow[], repeats: number, labelsOverride?: num
       const te = folds[f]!;
       const trIdx = folds.flatMap((fd, j) => (j === f ? [] : fd));
       const trRows = trIdx.map((i) => rows[i]!);
-      const { fit, w } = fitOdds(trRows, trIdx.map((i) => y[i]!));
-      for (const i of te) oof[i] = clamp(oddsRaw(rows[i]!, fit, w), 0, 1);
+      const { fit, w } = fitOdds(trRows, trIdx.map((i) => y[i]!), famOf, spec);
+      for (const i of te) oof[i] = clamp(oddsRaw(rows[i]!, fit, w, famOf), 0, 1);
     }
     perRep.push(cvMetrics(y, oof));
   }
@@ -747,9 +886,41 @@ function runGroupedCv(rows: ProtocolRow[], repeats: number, labelsOverride?: num
 }
 export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
   const elig = oddsEligible(prots);
-  const { w } = fitOdds(elig);
-  const main = runGroupedCv(elig, 5);
-  const slice = runGroupedCv(prots, 5);
+  const famOf = familyCounts(prots);
+  const { w } = fitOdds(elig, undefined, famOf);
+  const main = runGroupedCv(elig, 5, famOf);
+  const slice = runGroupedCv(prots, 5, famOf);
+  // Stepwise admission audit: each step must raise AUC and lower Brier in
+  // grouped-by-parent CV. Base -> +logFam -> +wins7 (production). The
+  // rejected variants are tested against the production spec.
+  const step = (label: string, spec: OddsSpec, ref: { auc: number; brier: number } | null) => {
+    const r = runGroupedCv(elig, 5, famOf, spec).agg;
+    return { label, auc: r.auc, brier: r.brier, kept: ref !== null && r.auc > ref.auc && r.brier < ref.brier, agg: r };
+  };
+  const baseStep = step('Base: lnTVL + age + age² + EB category (m=80)', ODDS_BASE_SPEC, null);
+  const famSpec: OddsSpec = { features: [...ODDS_BASE_SPEC.features, 'logFam'], mCat: ODDS_M };
+  const famStep = step('+ log family size (structural)', famSpec, baseStep.agg);
+  const finalStep = {
+    label: '+ winsorised 7d TVL change (production)',
+    auc: main.agg.auc, brier: main.agg.brier,
+    kept: main.agg.auc > famStep.agg.auc && main.agg.brier < famStep.agg.brier,
+  };
+  const rejected: { label: string; spec: OddsSpec }[] = [
+    { label: 'EB category m=10 (vs m=80)', spec: { features: ODDS_SPEC.features, mCat: 10 } },
+    { label: 'Spline log-age (vs quadratic)', spec: { features: ['logTvl', 'sp1', 'sp2', 'sp3', 'sp4', 'catEB', 'logFam', 'wins7'], mCat: ODDS_M } },
+    { label: '+ chain HHI', spec: { features: [...ODDS_SPEC.features, 'chainHHI'], mCat: ODDS_M } },
+    { label: '+ EB primary chain', spec: { features: [...ODDS_SPEC.features, 'chainEB'], mCat: ODDS_M } },
+    { label: '+ lnTVL × EB category', spec: { features: [...ODDS_SPEC.features, 'interTvlCat'], mCat: ODDS_M } },
+  ];
+  const stepwise = [
+    { label: baseStep.label, auc: baseStep.auc, brier: baseStep.brier, kept: false },
+    { label: famStep.label, auc: famStep.auc, brier: famStep.brier, kept: famStep.kept },
+    finalStep,
+    ...rejected.map(({ label, spec }) => {
+      const r = step(label, spec, main.agg);
+      return { label: r.label, auc: r.auc, brier: r.brier, kept: r.kept };
+    }),
+  ];
   // Strict placebo: 200 label permutations threaded into the fit labels AND
   // the EB category prior inside every fold (3 repeats, locked lambda/m).
   const rng = mulberry32(SEED + 999983);
@@ -759,7 +930,7 @@ export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
   const nPerm = 200;
   for (let perm = 0; perm < nPerm; perm++) {
     const yPerm = shuffled(y0, rng);
-    const res = runGroupedCv(elig, 3, yPerm);
+    const res = runGroupedCv(elig, 3, famOf, ODDS_SPEC, yPerm);
     aucSum += res.agg.auc;
     bssSum += res.agg.bss;
   }
@@ -782,12 +953,14 @@ export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
     n_odds: elig.length,
     n_tokened: elig.filter(hasRecord).length,
     n_pretoken: elig.filter((p) => !hasRecord(p)).length,
-    cv: [{ label: 'Model B grouped 5x10 CV (locked lambda/m)', ...main.agg }],
+    cv: [{ label: 'Production grouped 5x10 CV (locked lambda/m)', ...main.agg }],
     slice758: slice.agg,
     placebo: { auc_mean: aucSum / nPerm, bss_mean: bssSum / nPerm, n_perm: nPerm },
     quintiles,
     null_brier: pbar * (1 - pbar),
     clamped_p12: 0, // filled by buildRadar from the board rows
+    stepwise,
+    features: ODDS_SPEC.features,
   };
 }
 
@@ -830,22 +1003,32 @@ export function farmEcon(p: ProtocolRow, implied: number, peerOdds: number, p12m
   const net = deploy * (g - FARM.tbillRate) - FARM.labourUsd;
   const hr = (deploy * (g - FARM.tbillRate)) / FARM.labourHours;
   const sBe = ((FARM.tbillRate + FARM.labourUsd / deploy) * p.tvl_usd) / (peerOdds * implied);
-  const verdict: FarmEcon['verdict'] = net > 0 ? 'FARM NOW' : g > FARM.tbillRate ? 'MARGINAL' : 'SKIP';
+  // Tier Option 1: FARM (12M) only if the 12m-odds stress net is positive;
+  // CONDITIONAL if the ever-odds net survives a 2-year carry; MARGINAL if
+  // gross merely beats the T-bill; else SKIP.
+  const g12 = peerOdds > 0 ? g * (p12m / peerOdds) : 0;
+  const net12 = deploy * (g12 - FARM.tbillRate) - FARM.labourUsd;
+  const net2 = deploy * g - deploy * (Math.pow(1 + FARM.tbillRate, 2) - 1) - 2 * FARM.labourUsd;
+  const verdict: FarmEcon['verdict'] =
+    net12 > 0 ? 'FARM (12M)' : net > 0 && net2 > 0 ? 'CONDITIONAL' : g > FARM.tbillRate ? 'MARGINAL' : 'SKIP';
   return {
     ticketUsd: FARM.ticketUsd, deployUsd: deploy, sBase, peerOdds, p12m,
     yDrop: g, eDepositorUsd: deploy * g, netUsd: net, usdPerHr: hr,
     sBreakeven: sBe, horizonYears: 1, verdict, tvlExitUsd: 2_000_000,
   };
 }
-export type DisplayVerdict = 'FARM NOW' | 'MARGINAL' | 'SKIP' | 'SKIP · TVL';
+export type DisplayVerdict = 'FARM (12M)' | 'CONDITIONAL' | 'MARGINAL' | 'SKIP' | 'SKIP · TVL';
 export function displayVerdict(tvlUsd: number, verdict: FarmEcon['verdict']): DisplayVerdict {
   if (verdict === 'SKIP' && tvlUsd >= 1_000_000_000) return 'SKIP · TVL';
   return verdict;
 }
 export function verdictReason(p: ProtocolRow, peerOdds: number, g: number, verdict: FarmEcon['verdict']): string | null {
-  if (verdict === 'FARM NOW') return null;
+  if (verdict === 'FARM (12M)') return null;
+  if (verdict === 'CONDITIONAL') {
+    return `Ever-odds net survives a 2-year carry, but the 12-month-odds stress net is not positive — farm only with a multi-year horizon.`;
+  }
   if (verdict === 'MARGINAL') {
-    return `Beats the 4.5% T-bill on capital (gross ${(g * 100).toFixed(2)}%) but the $300/yr labour hurdle eats the excess at a capped ticket.`;
+    return `Beats the 4.5% T-bill on capital (gross ${(g * 100).toFixed(2)}%) but fails the strict 12m and 2-year-carry checks at a capped ticket.`;
   }
   if (p.tvl_usd >= 1_000_000_000) {
     return `Diluted: ${fmtUsd(p.tvl_usd)} TVL spreads a 20% drop so thin that gross ${(g * 100).toFixed(2)}% cannot clear the 4.5% T-bill, whatever the odds.`;
@@ -874,10 +1057,10 @@ export function farmSteps(p: ProtocolRow, implied: number, econ: FarmEcon, band:
     `${play.action} on ${cost.chain}. This is the category-native action for ${p.category ?? 'Unknown'} — generic deposits earn fewer points than the native path`,
     cost.gas, `${play.minutes} min`));
   steps.push(step(
-    `Audit carry: expected gross is ${(econ.yDrop * 100).toFixed(2)}% over a 1-year cycle at a ${Math.round(econ.sBase * 100)}% drop share (${fmtUsd(econ.eDepositorUsd)} on the ticket); net after the 4.5% T-bill and $300/yr labour is ${econ.netUsd < 0 ? '-' : ''}${fmtUsd(Math.abs(econ.netUsd))}/yr, an implied $${econ.usdPerHr.toFixed(0)}/hr against a $25/hr reservation wage`,
+    `Audit carry: expected gross is ${(econ.yDrop * 100).toFixed(2)}% over a 1-year cycle at a ${Math.round(econ.sBase * 100)}% drop share (${fmtUsd(econ.eDepositorUsd)} on the ticket); 1-cycle net after the 4.5% T-bill and $300 labour is ${econ.netUsd < 0 ? '-' : ''}${fmtUsd(Math.abs(econ.netUsd))}, an implied $${econ.usdPerHr.toFixed(0)}/hr against a $25/hr reservation wage`,
     0, '15 min'));
   steps.push(step(
-    `Maintain for 1 year on a ${ageCadence(age)} cadence inside the $300/yr labour budget (12 hrs @ $25/hr); log TVL, 7d and any token announcement each check`,
+    `Maintain for 1 year on a ${ageCadence(age)} cadence inside the $300 labour budget (12 hrs @ $25/hr); log TVL, 7d and any token announcement each check`,
     0, ageCadence(age)));
   steps.push(step(
     `Watch TVL dilution: gross yield falls as TVL rises; the break-even drop share today is ${(econ.sBreakeven * 100).toFixed(1)}% against the assumed ${Math.round(econ.sBase * 100)}% — if TVL growth pushes break-even well past that, halve the position or stop adding`,
@@ -895,11 +1078,11 @@ export function farmSteps(p: ProtocolRow, implied: number, econ: FarmEcon, band:
 export interface ScoredCand { p: ProtocolRow; tier: 'WATCHLIST' | 'OFF-LIST' | 'EARLY'; implied: number; pToken: number; ev: number }
 export function scoreCandidates(
   cands: { p: ProtocolRow; tier: 'WATCHLIST' | 'OFF-LIST' | 'EARLY' }[],
-  vFit: ModelFit, oFit: OddsFit, oW: number[],
+  vFit: ModelFit, oFit: OddsFit, oW: number[], famOf: Map<string, number>,
 ): ScoredCand[] {
   return cands.map(({ p, tier }) => {
     const implied = impliedValue(p, vFit);
-    const pToken = peerOdds(p, oFit, oW);
+    const pToken = peerOdds(p, oFit, oW, famOf);
     return { p, tier, implied, pToken, ev: implied * pToken };
   });
 }
@@ -915,7 +1098,7 @@ export function selectBoard(scored: ScoredCand[], needEarly: number): ScoredCand
 export function bootstrapRanges(
   cands: { p: ProtocolRow; tier: 'WATCHLIST' | 'OFF-LIST' | 'EARLY' }[],
   fitPeers: ProtocolRow[], prots: ProtocolRow[], needEarly: number,
-  pointRank: Map<string, number>,
+  pointRank: Map<string, number>, famOf: Map<string, number>,
 ): Map<string, RankRange> {
   const rng = mulberry32(SEED);
   const ranks = new Map<string, number[]>();
@@ -924,8 +1107,8 @@ export function bootstrapRanges(
     const bootV = resample(fitPeers, rng);
     const fV = fitModel(bootV.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0));
     const bootO = resample(oddsEligible(prots), rng);
-    const { fit: fO, w: wO } = fitOdds(bootO);
-    const scored = scoreCandidates(cands, fV, fO, wO);
+    const { fit: fO, w: wO } = fitOdds(bootO, undefined, famOf);
+    const scored = scoreCandidates(cands, fV, fO, wO, famOf);
     const drawBoard = selectBoard(scored, needEarly);
     const pos = new Map(drawBoard.map((s, i) => [s.p.slug, i + 1]));
     for (const [slug, arr] of ranks) arr.push(pos.get(slug) ?? 201);
@@ -949,7 +1132,8 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
   const valueFit = fitModel(fitPeers);
   const valueAudit = auditModel(fitPeers);
   const elig = oddsEligible(prots);
-  const { fit: oddsFit, w: oddsW } = fitOdds(elig);
+  const famOf = familyCounts(prots);
+  const { fit: oddsFit, w: oddsW } = fitOdds(elig, undefined, famOf);
   const oddsAudit = auditOdds(prots);
   const tokenizedRoots = new Set(prots.filter(hasRecord).map((p) => rootOf(p.name)));
   const wlProts = prots.filter((p) => wlSet.has(p.slug));
@@ -980,15 +1164,17 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
     ...keptOff.map((p) => ({ p, tier: 'OFF-LIST' as const })),
     ...earlyElig.map((p) => ({ p, tier: 'EARLY' as const })),
   ];
-  const scored = scoreCandidates(cands, valueFit, oddsFit, oddsW);
+  const scored = scoreCandidates(cands, valueFit, oddsFit, oddsW, famOf);
   const boardScored = selectBoard(scored, needEarly);
   const sBase = FARM.sBase;
-  const counts = { farmNow: 0, marginal: 0, skip: 0 };
+  const counts = { farm12: 0, conditional: 0, marginal: 0, skip: 0, netPositive: 0 };
   for (const sc of boardScored) {
-    const e = farmEcon(sc.p, sc.implied, sc.pToken, 0, sBase);
-    if (e.verdict === 'FARM NOW') counts.farmNow++;
+    const e = farmEcon(sc.p, sc.implied, sc.pToken, peerOdds12m(sc.p, oddsFit, oddsW, famOf), sBase);
+    if (e.verdict === 'FARM (12M)') counts.farm12++;
+    else if (e.verdict === 'CONDITIONAL') counts.conditional++;
     else if (e.verdict === 'MARGINAL') counts.marginal++;
     else counts.skip++;
+    if (e.netUsd > 0) counts.netPositive++;
   }
   const band = valueAudit.loo_band;
   const tvlSorted = [...prots].sort((a, b) => b.tvl_usd - a.tvl_usd);
@@ -999,11 +1185,11 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
     .sort((a, b) => b.ev - a.ev || (a.p.slug < b.p.slug ? -1 : 1))
     .forEach((s, i) => wlRank.set(s.p.slug, i + 1));
   const pointRank = new Map(boardScored.map((s, i) => [s.p.slug, i + 1]));
-  const ranges = bootstrapRanges(cands, fitPeers, prots, needEarly, pointRank);
+  const ranges = bootstrapRanges(cands, fitPeers, prots, needEarly, pointRank, famOf);
   const rows: RadarRow[] = boardScored.map((sc, i) => {
     const p = sc.p;
-    const p12m = peerOdds12m(p, oddsFit, oddsW);
-    const pRaw = oddsRaw(p, oddsFit, oddsW);
+    const p12m = peerOdds12m(p, oddsFit, oddsW, famOf);
+    const pRaw = oddsRaw(p, oddsFit, oddsW, famOf);
     const econ = farmEcon(p, sc.implied, sc.pToken, p12m, sBase);
     const range = ranges.get(p.slug)!;
     const parts = valueParts(p, valueFit);
@@ -1057,9 +1243,9 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
     .sort((a, b) => b.mcap_usd! - a.mcap_usd!)
     .map((p, i) => {
       const implied = impliedValue(p, valueFit);
-      const pToken = peerOdds(p, oddsFit, oddsW);
-      const p12m = peerOdds12m(p, oddsFit, oddsW);
-      const pRaw = oddsRaw(p, oddsFit, oddsW);
+      const pToken = peerOdds(p, oddsFit, oddsW, famOf);
+      const p12m = peerOdds12m(p, oddsFit, oddsW, famOf);
+      const pRaw = oddsRaw(p, oddsFit, oddsW, famOf);
       const econ = farmEcon(p, implied, pToken, p12m, sBase);
       const parts = valueParts(p, valueFit);
       const ev = Math.max(1, Math.round(implied * pToken));
@@ -1088,11 +1274,49 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
   const symbolOnly = prots.filter((p) => p.mcap_usd === null && p.symbol !== null && p.gecko_id === null).length;
   const geckoSymbol = prots.filter((p) => p.mcap_usd === null && p.symbol !== null && p.gecko_id !== null).length;
   const preToken = prots.filter(isPreToken).length;
+  // Full 758 ledger: every protocol lands in exactly one bucket.
+  const boardSlugs = new Set(rows.map((r) => r.slug));
+  const ledgerOf = (p: ProtocolRow): [string, string] => {
+    if (boardSlugs.has(p.slug)) {
+      const row = rows.find((r) => r.slug === p.slug)!;
+      return ['Board', `${row.tier.toLowerCase()} #${row.rank} EV`];
+    }
+    if (p.mcap_usd !== null && p.mcap_usd > 0) return ['Priced', 'value-fit peer'];
+    if (p.mcap_usd !== null) return ['Priced excluded', 'mcap \u2264 0, no log fit'];
+    if (hasRecord(p)) return ['Unpriced record', p.gecko_id !== null ? 'gecko+symbol, no mcap' : 'symbol only, no mcap'];
+    const r = exclusionReason(p, tokenizedRoots);
+    if (r) return ['Excluded', r];
+    return ['Eligible unselected', 'below board cut'];
+  };
+  const ledger: RadarData['ledger'] = [...prots]
+    .sort((a, b) => b.tvl_usd - a.tvl_usd || (a.slug < b.slug ? -1 : 1))
+    .map((p) => {
+      const [bucket, reason] = ledgerOf(p);
+      return [p.name, p.category ?? 'Unknown', p.tvl_usd, bucket, reason];
+    });
+  const bucketCount = (b: string) => ledger.filter((l) => l[3] === b).length;
+  const exclReasonCount = (prefix: string) =>
+    ledger.filter((l) => l[3] === 'Excluded' && l[4].startsWith(prefix)).length;
+  const neverRankedTop = prots
+    .filter((p) => !boardSlugs.has(p.slug) && EXCLUDED_CATS.has(p.category ?? ''))
+    .sort((a, b) => b.tvl_usd - a.tvl_usd)
+    .slice(0, 6)
+    .map((p) => ({ name: p.name, category: p.category ?? 'Unknown', tvl_usd: p.tvl_usd }));
   const accounting: ModelAudit['accounting'] = {
     total: prots.length, priced, symbol_only: symbolOnly, gecko_symbol: geckoSymbol, pre_token: preToken,
     watchlist: wlProts.length, off_list: K, dropped_off: droppedOff.length,
     above_cexver: aboveCexVer, early_sel: needEarly,
     early_unselected: earlyElig.length - needEarly, early_dropped: earlyDropped.length,
+    board: bucketCount('Board'),
+    priced_fit: bucketCount('Priced'),
+    priced_excluded: bucketCount('Priced excluded'),
+    unpriced_record: bucketCount('Unpriced record'),
+    pretoken_excluded: bucketCount('Excluded'),
+    excluded_category: exclReasonCount('category'),
+    excluded_versioned: exclReasonCount('versioned'),
+    excluded_sibling: exclReasonCount('sibling'),
+    excluded_name: exclReasonCount('custody'),
+    never_ranked_top: neverRankedTop,
   };
   const audit: ModelAudit = {
     value: {
@@ -1100,7 +1324,7 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
       n_excluded: prots.filter((p) => p.mcap_usd !== null && p.mcap_usd <= 0).length,
       excluded_slugs: prots.filter((p) => p.mcap_usd !== null && p.mcap_usd <= 0).map((p) => p.slug).sort(),
     },
-    odds: { ...oddsAudit, clamped_p12: rows.filter((r) => { const raw = peerOdds12mRaw(prots.find((q) => q.slug === r.slug)!, oddsFit, oddsW); return raw < 0 || raw > 1; }).length },
+    odds: { ...oddsAudit, clamped_p12: rows.filter((r) => { const raw = peerOdds12mRaw(prots.find((q) => q.slug === r.slug)!, oddsFit, oddsW, famOf); return raw < 0 || raw > 1; }).length },
     bootstrap: {
       b: 300, seed: SEED,
       top20_median_width: median(top20Widths),
@@ -1109,24 +1333,24 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
       wide_count: widths.filter((w) => w > 35).length,
     },
     farm: (() => {
-      // p_12m stress test: same engine with the timing diagnostic as odds.
-      let sf = 0; let sm = 0; let ss = 0; let maxG = 0;
+      // Max 12m-odds gross across the board (stress ceiling disclosure).
+      let maxG = 0;
       for (const r of rows) {
         const e = farmEcon(prots.find((q) => q.slug === r.slug)!, r.if_launched_usd, r.p_12m, r.p_12m, sBase);
         if (e.yDrop > maxG) maxG = e.yDrop;
-        if (e.verdict === 'FARM NOW') sf++; else if (e.verdict === 'MARGINAL') sm++; else ss++;
       }
       return {
         s_base: sBase, ticket_usd: FARM.ticketUsd,
-        farm_now: counts.farmNow, marginal: counts.marginal, skip: counts.skip,
+        farm12: counts.farm12, conditional: counts.conditional,
+        marginal: counts.marginal, skip: counts.skip,
         skip_tvl: rows.filter((r) => r.display_verdict === 'SKIP · TVL').length,
-        stress_farm_now: sf, stress_marginal: sm, stress_skip: ss, stress_max_g: maxG,
+        net_positive: counts.netPositive, stress_max_g: maxG,
       };
     })(),
     accounting,
     exclusions: {
       excluded_categories: [...EXCLUDED_CATS].sort(),
-      sibling_rejected: 'Sibling / family-token flag | Tested, REJECTED | In-sample token correlation inverts forward launch economics — an existing family token lowers odds of a new independent token and rewards sub-protocol duplicates.',
+      sibling_rejected: 'Sibling-token / watchlist flags | BARRED | They read the label or the list construction. Structural log family size (names only, no token status) passed the grouped gate and is used instead.',
     },
   };
   const data: RadarData = {
@@ -1137,6 +1361,7 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
     rows,
     live,
     accounting,
+    ledger,
   };
   return { data, board: rows, sBase };
 }
