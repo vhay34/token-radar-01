@@ -106,8 +106,8 @@
     evCard('CONFORMAL COVERAGE', Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '%',
       'measured OOS in 50/80 bands (N=' + V.n_fit + ')') +
     evCard('TOKEN ODDS AUC · ECE', cv.auc.toFixed(3) + '<span class="unit"> · </span>' + cv.ece5.toFixed(3),
-      'Brier ' + cv.brier.toFixed(3) + ' vs base ' + O.null_brier.toFixed(3) + ' · BSS +' + (cv.bss * 100).toFixed(1) +
-      '% · WF AUC ' + O.wf.auc.toFixed(3) + '/Brier ' + O.wf.brier.toFixed(3) + ' (n=' + O.wf.n + ')') +
+      'Brier ' + cv.brier.toFixed(3) + ' vs base ' + O.null_brier.toFixed(3) +
+      ' · WF ' + O.wf.auc.toFixed(3) + '/' + O.wf.brier.toFixed(3) + ' (n=' + O.wf.n + ')') +
     '<div class="ev-card"><div class="lab">758 LEDGER · STRICT 12M</div><div class="val">' + AC.total +
       '<span class="unit"> protocols · </span>' + A.farm.farm12 + '/' + D.rows.length + '<span class="unit"> 12m</span></div><div class="sub">' +
       AC.board + ' board · ' + A.farm.marginal + ' marginal · ' + A.farm.skip + ' skip</div><div class="segbar">' +

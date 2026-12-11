@@ -66,7 +66,7 @@ try {
     // reused page would render the first view three times.
     const page = await browser.newPage({ viewport: s.viewport ?? { width: 1440, height: 900 } });
     await page.goto(s.url, { waitUntil: 'load' });
-    await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000 });
+    await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000, state: 'attached' });
     await page.waitForTimeout(600);
     // Loud pre-capture verification: never silently capture the wrong view.
     const check = await page.evaluate((exp) => {
