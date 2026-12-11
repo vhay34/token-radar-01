@@ -128,7 +128,7 @@
     'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
     ' ✓</span> → <span class="ok">+7d ' + cv.auc.toFixed(3) + ' ✓</span> · bands P25–P75 ' +
     V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×<br>' +
-    'Group-CV keeps parent/fork families intact · 0 sibling leaks · missing-date barred · placebo AUC ' +
+    'Group-CV: parent/fork intact · 0 sibling leaks · missAge barred · placebo ' +
     O.placebo.auc_mean.toFixed(3) + ' → <a href="#tab=audit" id="ribbon-audit">Model Audit</a></div>';
   $('ribbon-audit').addEventListener('click', function (e) { e.preventDefault(); showTab('audit'); });
 
