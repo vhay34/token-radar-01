@@ -1,4 +1,4 @@
-// Token Radar v3.2 entry (Node 22, standard library only).
+// Token Radar v3.3 entry (Node 22, standard library only).
 //
 // Reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>),
 // scores every pre-token protocol with the locked dual-track model in
@@ -104,7 +104,7 @@ const top5 = board.slice(0, 5).map((r) => `#${r.rank} ${r.slug} ${fmtCompact(r.i
 const farmNow = [...board].filter((r) => r.econ.verdict === 'FARM NOW').sort((x, y) => y.econ.netUsd - x.econ.netUsd).slice(0, 5)
   .map((r) => `${r.slug} ${(r.econ.yDrop * 100).toFixed(2)}% ($${Math.round(r.econ.netUsd)}/yr, $${r.econ.usdPerHr.toFixed(0)}/hr)`).join(', ');
 process.stdout.write(
-  `token radar v3.2 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
+  `token radar v3.3 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
     `token radar: fit ln(mcap) = ${a.value.alpha.toFixed(4)} + ${a.value.beta.toFixed(4)} ln(tvl), k=${a.value.k.toFixed(2)}, median 7d ${a.value.median_7d.toFixed(2)}%, median age ${a.value.median_age_days}d\n` +
     `token radar: LOO MedAPE locked ${(a.value.loo_med_ape * 100).toFixed(2)}% vs starter ${(a.value.starter_loo_med_ape * 100).toFixed(2)}% vs category-median ${(a.value.cat_median_loo_med_ape * 100).toFixed(2)}%; factor error ${a.value.factor_error.toFixed(2)}x vs ${a.value.starter_factor_error.toFixed(2)}x\n` +
     `token radar: value 5-fold wins ${a.value.cv5.wins}/5; walk-forward (diagnostic, n=${a.value.walk_forward.n}) locked ${(a.value.walk_forward.locked * 100).toFixed(1)}% vs starter ${(a.value.walk_forward.starter * 100).toFixed(1)}%\n` +

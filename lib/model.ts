@@ -1,5 +1,11 @@
-// Token Radar v3.2 — "radar-3.2-dual-track" (locked by Gemini R7, verified V1-V7,
-// 2026-12-11, Neon Tinggi).
+// Token Radar v3.3 — "radar-3.3-cover" (locked model of v3.2, cover iteration
+// from Gemini R8, verified W1-W8, 2026-12-11, Neon Tinggi).
+//   v3.3 changes (cover only, model parameters UNCHANGED): fold hash aligned
+//   to the Python reference (SHA-256, so UI odds metrics now match Python
+//   exactly: AUC 0.740 / Brier 0.2056 / BSS +17.0%); verdict-reason branch
+//   order aligned to the dashboard skipReason (drop-yield first); cover
+//   hierarchy fixed (telemetry strip visible, single top action, dossier
+//   defaults to the top farm pick, table starts at #1 global).
 //
 // Ranking (DUAL-TRACK, reversal of the R5 EV-primary decision — see note below):
 //   View 1 (primary, board.json order): If-Launched Implied Value desc.
@@ -53,7 +59,9 @@
 // Determinism: seed 20261114, sorted JSON keys, fixed float precision, no
 // build timestamps, no Math.random / Date. Two runs must be byte-identical.
 
-export const MODEL_VERSION = 'radar-3.2-dual-track';
+import { createHash } from 'node:crypto';
+
+export const MODEL_VERSION = 'radar-3.3-cover';
 
 export interface ProtocolRow {
   slug: string;
@@ -275,15 +283,12 @@ export function shuffled<T>(xs: T[], rng: () => number): T[] {
   return a;
 }
 export function slugHash(s: string): number {
-  // FNV-1a 32-bit. The Python reference uses SHA-256 for fold order, so CV
-  // fold membership differs slightly from the reference; the folds are still
-  // deterministic slug-hash stratified folds and the metrics are comparable.
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+  // SHA-256 first 8 hex digits, matching the Python reference
+  // (int(hashlib.sha256(slug.encode()).hexdigest()[:8], 16)). Aligned in
+  // v3.3 (W1): the TS odds CV now computes exactly the Python numbers
+  // (AUC 0.740 / Brier 0.2056 / BSS +17.0%), so the UI shows the model's
+  // own computed metrics, never hardcoded Python values.
+  return parseInt(createHash('sha256').update(s).digest('hex').slice(0, 8), 16);
 }
 export function stratifiedFolds<T>(rows: T[], label: (r: T) => number, slug: (r: T) => string, k = 5): T[][] {
   const pos = rows.filter((r) => label(r) === 1).sort((a, b) => slugHash(slug(a)) - slugHash(slug(b)));
@@ -825,11 +830,13 @@ export function verdictReason(p: ProtocolRow, peerOdds: number, yDrop: number, v
     return `Crowded, not unlikely: peer odds ${(peerOdds * 100).toFixed(1)}% clear the 25% floor — only ${fmtUsd(p.tvl_usd)} TVL dilutes the $25k pro-rata drop below the 5.70% hurdle.`;
   }
   if (verdict !== 'SKIP') return null;
-  if (peerOdds < 0.25) {
-    return `Weak odds: peer odds ${(peerOdds * 100).toFixed(1)}% are below the 25% floor — the launch itself is unlikely, whatever the if-launched value.`;
-  }
+  // Branch order mirrors the dashboard skipReason (v3.3, W6): drop-yield
+  // first, then odds, so the stored reason and the displayed reason agree.
   if (yDrop < 0.012) {
     return `Diluted: drop yield ${(yDrop * 100).toFixed(2)}% is below the 1.20% floor at a $25k ticket against ${fmtUsd(p.tvl_usd)} TVL.`;
+  }
+  if (peerOdds < 0.25) {
+    return `Weak odds: peer odds ${(peerOdds * 100).toFixed(1)}% are below the 25% floor — too low to farm on, whatever the if-launched value.`;
   }
   if (p.change_7d !== null && p.change_7d <= -35) {
     return 'Exit trigger hit: 7-day growth is −35% or worse.';
