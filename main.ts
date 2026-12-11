@@ -1,4 +1,4 @@
-// Token Radar v4.0 entry (Node 22, standard library only).
+// Token Radar v4.3 entry (Node 22, standard library only).
 //
 // Reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>),
 // scores every pre-token protocol with the locked model in lib/model.ts
@@ -104,13 +104,13 @@ const top5 = board.slice(0, 5).map((r) => `#${r.rank} ${r.slug} EV ${fmtCompact(
 const farmNow = [...board].filter((r) => r.econ.netUsd > 0).sort((x, y) => y.econ.netUsd - x.econ.netUsd).slice(0, 5)
   .map((r) => `${r.slug} ${(r.econ.yDrop * 100).toFixed(2)}% ($${Math.round(r.econ.netUsd)} cycle, $${r.econ.usdPerHr.toFixed(0)}/hr, ${r.econ.verdict})`).join(', ');
 process.stdout.write(
-  `token radar v4.1 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
+  `token radar v4.3 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
     `token radar: fit ln(mcap) = ${a.value.alpha.toFixed(4)} + ${a.value.beta.toFixed(4)} ln(tvl), k=${a.value.k.toFixed(2)}, median 7d ${a.value.median_7d.toFixed(2)}%, median age ${a.value.median_age_days}d\n` +
     `token radar: LOO MedAPE locked ${(a.value.loo_med_ape * 100).toFixed(2)}% vs starter ${(a.value.starter_loo_med_ape * 100).toFixed(2)}% vs category-median ${(a.value.cat_median_loo_med_ape * 100).toFixed(2)}%; factor error ${a.value.factor_error.toFixed(2)}x vs ${a.value.starter_factor_error.toFixed(2)}x\n` +
     `token radar: value 5-fold wins ${a.value.cv5.wins}/5; walk-forward (diagnostic, n=${a.value.walk_forward.n}) locked ${(a.value.walk_forward.locked * 100).toFixed(1)}% vs starter ${(a.value.walk_forward.starter * 100).toFixed(1)}%\n` +
     `token radar: odds Model B N=${a.odds.n_odds} weights [${a.odds.weights.map((w) => w.toFixed(3)).join(', ')}]; grouped CV AUC ${o5.auc.toFixed(3)} Brier ${o5.brier.toFixed(4)} BSS ${(o5.bss * 100).toFixed(1)}% ECE5 ${o5.ece5.toFixed(3)}; slice758 AUC ${a.odds.slice758.auc.toFixed(3)} BSS ${(a.odds.slice758.bss * 100).toFixed(1)}%; placebo AUC ${a.odds.placebo.auc_mean.toFixed(3)} BSS ${(a.odds.placebo.bss_mean * 100).toFixed(1)}%\n` +
     `token radar: bootstrap B=${a.bootstrap.b} top-20 median width ${a.bootstrap.top20_median_width}, all-200 median ${a.bootstrap.all_median_width}, wide(>35) ${a.bootstrap.wide_count}\n` +
-    `token radar: farm s=${Math.round(sBase * 100)}% FAST-12M ${a.farm.fast12} / CYCLE+ ${a.farm.cycleplus} / WATCH ${a.farm.watch} / SKIP ${a.farm.skip} (net>0 ${a.farm.net_positive}; SKIP-TVL display ${a.farm.skip_tvl}; max 12m gross ${(a.farm.stress_max_g * 100).toFixed(2)}%)\n` +
+    `token radar: farm s=${Math.round(sBase * 100)}% FARM (12M) ${a.farm.farm12} / CONDITIONAL ${a.farm.conditional} / MARGINAL ${a.farm.marginal} / SKIP ${a.farm.skip} (net>0 ${a.farm.net_positive}; SKIP-TVL display ${a.farm.skip_tvl}; max 12m gross ${(a.farm.stress_max_g * 100).toFixed(2)}%)\n` +
     `token radar: value LOGO miss x${a.value.stepwise[1]!.med_miss.toFixed(2)} vs flat x${a.value.flat_med_miss.toFixed(2)} rho ${a.value.stepwise[1]!.rho.toFixed(2)} coverage ${(a.value.coverage50 * 100).toFixed(0)}%/${(a.value.coverage80 * 100).toFixed(0)}%; accounting board ${a.accounting.board} + priced ${a.accounting.priced_fit}+${a.accounting.priced_excluded} + unpriced ${a.accounting.unpriced_record} + excluded ${a.accounting.pretoken_excluded} = ${a.accounting.total}\n` +
     `token radar: top By EV: ${top5}\n` +
     `token radar: top farmable (net yield): ${farmNow}\n` +
