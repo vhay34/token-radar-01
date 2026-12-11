@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:3px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board-table th{height:32px;padding:0 8px}
 .board-table tbody tr{height:40px;cursor:pointer}
-.board-table td{padding:0 8px;vertical-align:middle;line-height:1.3;font-variant-numeric:tabular-nums}
+.board-table td{padding:0 8px;vertical-align:middle;line-height:1.25;font-variant-numeric:tabular-nums}
 th{position:sticky;top:0;background:var(--panel2);font-size:10px;text-transform:uppercase;letter-spacing:0;color:var(--muted);z-index:1;padding:3px 4px}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr:hover{background:var(--row-hi)}
@@ -83,7 +83,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .range{position:relative;height:5px;background:#232b3a;border-radius:3px;margin-top:2px}
 .range span{position:absolute;top:0;height:100%;background:#2dd4bf88;border-radius:3px}
 .range i{position:absolute;top:-2px;width:3px;height:9px;background:var(--text);border-radius:2px}
-.vd{display:inline-block;border-radius:4px;padding:0 6px;font-size:10px;font-weight:700;white-space:nowrap}
+.vd{display:inline-block;border-radius:4px;padding:0 4px;font-size:9.5px;font-weight:700;white-space:nowrap}
 .vd.FARM-12M{background:#3fb95022;color:var(--green);border:1px solid #3fb95055}
 .vd.CONDITIONAL{background:#2dd4bf22;color:var(--teal);border:1px solid #2dd4bf55}
 .vd.MARGINAL{background:#d2992222;color:var(--amber);border:1px solid #d2992255}

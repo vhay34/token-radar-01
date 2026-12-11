@@ -111,7 +111,7 @@
       'strict grouped-CV gate · 0 leak · placebo rejected') +
     '<div class="ev-card"><div class="lab">758 PROTOCOL LEDGER</div><div class="val">758<span class="unit"> → </span>' +
       AC.board + '<span class="unit"> board</span></div><div class="sub">' + AC.priced + ' priced · ' +
-      AC.unpriced_record + ' unpriced · ' + AC.pretoken_excluded + ' excluded</div><div class="segbar">' +
+      AC.unpriced_record + ' unpriced · ' + AC.pretoken_excluded + ' excl.</div><div class="segbar">' +
       seg(AC.board, '#3fb950') + seg(AC.priced, '#58a6ff') + seg(AC.unpriced_record, '#d29922') +
       seg(AC.pretoken_excluded, '#8b949e') + '</div></div>' +
     evCard('WORTH FARMING ($25K)', A.farm.farm12 + '<span class="unit"> 12M · </span>' + A.farm.conditional +
@@ -172,8 +172,7 @@
     '<div class="l2"><span class="kpi">' + compact(evLeader.ev_usd) + '</span><span class="netlab"> EV · CI [' +
     evLeader.rank_lo + '–' + evLeader.rank_hi + ']</span></div>' +
     '<div class="l3">TVL ' + compact(evLeader.tvl_usd) + ' · odds ' + (evLeader.p_12m * 100).toFixed(0) + '%/' +
-    (evLeader.peer_odds * 100).toFixed(0) + '% · net ' + signed(evLeader.econ.netUsd) + ' · ' +
-    badgeLabel(evLeader.display_verdict) + '</div></div>';
+    (evLeader.peer_odds * 100).toFixed(0) + '% · net ' + signed(evLeader.econ.netUsd) + '</div></div>';
   $('hero').innerHTML = heroHead + '<div class="hero-cards">' + anchorCard +
     yieldTop.map(function (r, i) {
       var rd = diag(r);
@@ -182,8 +181,8 @@
         '<div class="l2"><span class="kpi">' + signed(r.econ.netUsd) + '</span> <span class="hr">· ' +
         signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net</span></div>' +
         '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + (rd.tbe ? rd.tbe.toFixed(1) : '—') +
-        'y · ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '% · EV #' + r.rank +
-        ' · ' + badgeLabel(r.display_verdict) + '</div></div>';
+        'y · ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '% · ' +
+        badgeLabel(r.display_verdict) + '</div></div>';
     }).join('') + '</div>';
   document.querySelectorAll('#hero .fn-card').forEach(function (c) {
     c.addEventListener('click', function () { select(c.getAttribute('data-slug')); });
@@ -229,8 +228,8 @@
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="rr">#' + r.rank + ' [' + r.rank_lo + '–' + r.rank_hi + ']</td>' +
         '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.tier) + ' · ' + esc(r.slug) +
-        '"><span class="pname">' + esc(r.name) + '</span> <span class="catline">' + esc(r.category) + '</span></td>' +
-        '<td class="num">' + compact(r.tvl_usd) + ' <span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'down' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
+        '"><span class="pname">' + esc(r.name) + '</span><br><span class="catline">' + esc(r.category) + '</span></td>' +
+        '<td class="num">' + compact(r.tvl_usd) + '<br><span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'down' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
         '<td class="num" title="12m ' + (r.p_12m * 100).toFixed(1) + '% · ever ' + (r.peer_odds * 100).toFixed(1) + '%">' +
         (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</td>' +
         '<td class="num"><b>' + compact(r.ev_usd) + '</b> <span class="rr">' + compact(r.ev_usd * V.loo_band.p25) +
@@ -276,6 +275,10 @@
       V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×</p>' +
       '<p class="peer-caveat">Screen score, not a point forecast: ever-odds lack a launch clock (older protocols carry delay risk); rank CI [' +
       row.rank_lo + '–' + row.rank_hi + '] is wide by design.</p>' +
+      '<h3>EV conformal range</h3><p class="peer-sum">P25–P75 <b>' + compact(row.ev_usd * V.loo_band.p25) + '–' +
+      compact(row.ev_usd * V.loo_band.p75) + '</b> · P10–P90 ' + compact(row.ev_usd * V.loo_band.p10) + '–' +
+      compact(row.ev_usd * V.loo_band.p90) + ' around EV ' + compact(row.ev_usd) + '</p>' + rangeBar(row) +
+      (row.verdict_reason ? '<p class="peer-caveat">' + esc(row.verdict_reason) + '</p>' : '') +
       '<details><summary>Show peer details (' + row.live_peers.length + '), formula &amp; value basis (' +
       compact(row.if_launched_usd) + ' size-only)</summary>' +
       '<p class="formnote">Net = Gross (20% drop, ever p) − 4.5% T-bill (1yr) − 12h×$25 labor ($300); gross ' + pct2(e.yDrop) +
