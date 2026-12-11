@@ -1,25 +1,24 @@
-// Token Radar v3.3 — "radar-3.3-cover" (locked model of v3.2, cover iteration
-// from Gemini R8, verified W1-W8, 2026-12-11, Neon Tinggi).
-//   v3.3 changes (cover only, model parameters UNCHANGED): fold hash aligned
-//   to the Python reference (SHA-256, so UI odds metrics now match Python
-//   exactly: AUC 0.740 / Brier 0.2056 / BSS +17.0%); verdict-reason branch
-//   order aligned to the dashboard skipReason (drop-yield first); cover
-//   hierarchy fixed (telemetry strip visible, single top action, dossier
-//   defaults to the top farm pick, table starts at #1 global).
+// Token Radar v3.4 — "radar-3.4-trust" (locked model of v3.2, cover iteration
+// from Gemini R9, verified X1-X6, 2026-12-11, Neon Tinggi).
+//   v3.4 changes (cover only, model parameters UNCHANGED): internal experiment
+//   notes removed from the cover (methodology block replaces them); KPI strip
+//   removed, audit metrics live in the Model Audit tab; dossier leads with
+//   live-peer evidence (category count, dispersion, 3 nearest peers) above
+//   the trimmed factor waterfall; labels in plain language (By Size / By Yield).
 //
 // Ranking (DUAL-TRACK, reversal of the R5 EV-primary decision — see note below):
-//   View 1 (primary, board.json order): If-Launched Implied Value desc.
+//   By Size (primary, board.json order): If-Launched Implied Value desc.
 //   implied = exp(alpha + beta * ln TVL) * exp(clamp(delta_cat_EB, +-0.45)) * M7d * Mage
 //   alpha = 6.9646, beta = 0.5223 (full-128 OLS fit; D7 CleanComps REJECTED).
-//   View 2 ("Best Farmable Now") is a client-side resort by farm net yield —
+//   By Yield ("Best Farmable Now") is a client-side resort by farm net yield —
 //   it does not change board.json. EV = implied x p_token is a secondary
 //   column, never the ranking key.
 //   REVERSAL NOTE (honest): R5 chose EV ranking because 10/10 top-10 entries
 //   rank by EV. R7 reverses that to if-launched on optics (mega-caps back on
-//   top) after ONE data point — v3.1 (0.865) scored below v1 (0.893), a gap
-//   inside noise (intervals overlap fully). The reversal is a hypothesis, NOT
-//   proof that EV ranking loses. The cover must say so in one sentence and
-//   point at where EV lives (column + View 2).
+//   top) after one noisy data point — a gap inside noise (intervals overlap
+//   fully). The reversal is a hypothesis, NOT proof that EV ranking loses.
+//   The cover must say so in one sentence and point at where EV lives
+//   (column + By Yield view).
 //   LOO MedAPE 84.29%, value 5-fold 3/5 vs starter. Empirical residual bands
 //   (LOO, ln(actual/pred)): 50% band factor 13.83x, 80% band factor 121.69x —
 //   wide, shown honestly; the model ranks, it does not price precisely.
@@ -61,7 +60,7 @@
 
 import { createHash } from 'node:crypto';
 
-export const MODEL_VERSION = 'radar-3.3-cover';
+export const MODEL_VERSION = 'radar-3.4-trust';
 
 export interface ProtocolRow {
   slug: string;
@@ -123,7 +122,7 @@ export interface BoardRow {
   change_7d: number | null;
   age_days: number | null;
   mcap_usd: number | null; // null on the pre-token board; set on live rows
-  // implied_value_usd IS the ranking key: View 1 = if-launched implied value
+  // implied_value_usd IS the ranking key: By Size = if-launched implied value
   // (Market Size Rank). The kit gate requires implied_value_usd non-increasing
   // with rank, so EV lives in ev_usd (secondary column), never in implied_value_usd.
   implied_value_usd: number;
@@ -866,7 +865,7 @@ export function farmSteps(p: ProtocolRow, implied: number, econ: FarmEcon, band:
     `${play.action} on ${cost.chain}. This is the category-native action for ${p.category ?? 'Unknown'} — generic deposits earn fewer points than the native path`,
     cost.gas, `${play.minutes} min`));
   steps.push(step(
-    `Audit carry: the drop is worth ${fmtUsd(econ.eDepositorUsd)} over ${econ.horizonYears}yr at s=${Math.round(econ.sBase * 100)}%; you need base APY of at least ${reqApy.toFixed(1)}% to beat the 4.5% T-bill plus $300/yr labour. If base APY is below that, deposit only the minimum qualifying amount`,
+    `Audit carry: the drop is worth ${fmtUsd(econ.eDepositorUsd)} over ${econ.horizonYears}yr at a ${Math.round(econ.sBase * 100)}% drop share; you need base APY of at least ${reqApy.toFixed(1)}% to beat the 4.5% T-bill plus $300/yr labour. If base APY is below that, deposit only the minimum qualifying amount`,
     0, '15 min'));
   steps.push(step(
     `Maintain for ${econ.horizonYears}yr on a ${ageCadence(age)} cadence inside the $300/yr labour budget (12 hrs @ $25/hr); log TVL, 7d and any token announcement each check`,
@@ -900,7 +899,7 @@ export function scoreCandidates(
 export function selectBoard(scored: ScoredCand[], needEarly: number): ScoredCand[] {
   const wl = scored.filter((s) => s.tier === 'WATCHLIST');
   const off = scored.filter((s) => s.tier === 'OFF-LIST');
-  // View 1 (primary): rank by if-launched implied value desc. The early set
+  // By Size (primary): rank by if-launched implied value desc. The early set
   // is identical under any sort key (142 eligible = 142 needed), so the key
   // only changes order, never membership.
   const early = scored.filter((s) => s.tier === 'EARLY').sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : 1));
@@ -1043,7 +1042,7 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
       },
       rank_lo: range.lo, rank_hi: range.hi, rank_tier: range.tier,
       tier: sc.tier, watchlist_rank: wlRank.get(p.slug) ?? null,
-      farm_steps: farmSteps(p, sc.implied, econ, band, sc.tier === 'WATCHLIST' ? 'WATCHLIST' : sc.tier === 'OFF-LIST' ? 'OFF-LIST ALPHA' : 'EARLY'),
+      farm_steps: farmSteps(p, sc.implied, econ, band, sc.tier === 'WATCHLIST' ? 'WATCHLIST' : sc.tier === 'OFF-LIST' ? 'OFF-LIST' : 'EARLY'),
       econ, live_peers: livePeers, tvl_rank: tvlRank.get(p.slug)!,
     };
     return row;

@@ -17,10 +17,6 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-syste
 .tab.active{background:var(--panel);color:var(--text);border-color:var(--line)}
 .view{padding:10px 20px 24px}
 .hidden{display:none}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-.kpi h3{margin:0 0 1px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
-.kpi b{font-size:18px;letter-spacing:-.3px}
 .banner{background:#12233a;border:1px solid #2f81f7;border-radius:8px;padding:12px 16px;margin-bottom:12px}
 .banner h2{margin:0 0 4px;font-size:15px}
 .banner p{margin:0;color:#c9d1d9;font-size:13px}
@@ -46,6 +42,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-syste
 .ledger{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:640px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 .board-table{table-layout:fixed;font-size:12px}
+.board-table th{padding:5px 3px}
+.peers{font-size:12px;color:var(--muted);margin:8px 0}
+.peers p{margin:2px 0}
 .pname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 th,td{padding:5px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 td.cat{white-space:normal;font-size:11px}
@@ -60,9 +59,10 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .hint{margin:8px 10px;color:var(--muted);font-size:12px}
 .dossier{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;position:sticky;top:0;max-height:640px;overflow:auto}
 .dossier h2{margin:0 0 2px;font-size:19px}
+.dossier h2 .badge,.dossier h2 .wl,.dossier h2 .ol{margin:0 0 0 6px;vertical-align:2px}
 .dossier .meta{color:var(--muted);font-size:12px;margin:0 0 12px}
 .dossier h3{margin:10px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
-.wf{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}
+.wf{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px}
 .wf .v{text-align:right;font-variant-numeric:tabular-nums}
 .wf .tot{border-top:1px solid var(--line);padding-top:4px;font-weight:700}
 .fbar{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;position:relative;margin:8px 0 2px}
@@ -119,5 +119,5 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .fn-card p{margin:3px 0 0;font-size:12px;color:var(--muted)}
 .methodology{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
 .methodology h2{margin:0 0 12px;font-size:17px}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.valid{grid-template-columns:1fr}.fn-cards{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:900px){.split{grid-template-columns:1fr}.dossier{position:static}.mast{flex-direction:column}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1100px){.valid{grid-template-columns:1fr}.fn-cards{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.split{grid-template-columns:1fr}.dossier{position:static}.mast{flex-direction:column}}

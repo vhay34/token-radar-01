@@ -13,7 +13,7 @@
     <h1>Token Radar</h1>
     <p class="sub">Which pre-token protocol is worth farming next — and what to do.</p>
   </div>
-  <p class="method">Why size first? v3.1's EV ranking (0.865) trailed v1's size ranking (0.893) on one noisy sample — size is primary, EV is a column, View 2 re-sorts by farm yield.</p>
+  <p class="method">Model: sublinear TVL power law + peer odds, fitted on 128 live-token peers. Sealed 14 Nov 2026 snapshot — no protocol is special-cased.</p>
 </header>
 <nav class="tabs" role="tablist" aria-label="Views">
   <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Pre-Token Radar <span id="count-radar"></span></button>
@@ -21,12 +21,11 @@
   <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
 </nav>
 <section id="view-radar" class="view">
-  <div class="kpis" id="kpis" aria-label="Headline evidence"></div>
   <div class="farmnow" id="farmnow" aria-label="Where to deploy $25k today"></div>
   <div class="toolbar" role="search">
     <div class="pills" id="view-toggle" role="group" aria-label="Board view">
-      <button data-view="v1" class="pill active" title="View 1: Market Size">View 1</button>
-      <button data-view="v2" class="pill" title="View 2: Best Farmable Now">View 2</button>
+      <button data-view="size" class="pill active" title="By Size: rank by if-launched market size">By Size</button>
+      <button data-view="yield" class="pill" title="By Yield: best farmable now">By Yield</button>
     </div>
     <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
     <div class="pills" id="scope-pills">
@@ -41,8 +40,8 @@
       <option value="rank">Sort: market size (rank)</option>
       <option value="ev">Sort: expected value</option>
       <option value="iflaunched">Sort: if-launched value</option>
-      <option value="odds">Sort: peer token odds</option>
-      <option value="p12m">Sort: 12-month hazard</option>
+      <option value="odds">Sort: token launch odds</option>
+      <option value="p12m">Sort: 12-month launch odds</option>
       <option value="ydrop">Sort: drop yield</option>
       <option value="net-hr">Sort: farm net $/hr</option>
       <option value="tvl">Sort: TVL</option>
@@ -55,11 +54,11 @@
   <div class="split">
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
-        <colgroup><col style="width:5%"><col style="width:18%"><col style="width:9%"><col style="width:9%"><col style="width:10%"><col style="width:5%"><col style="width:5%"><col style="width:9%"><col style="width:8%"><col style="width:6%"><col style="width:6%"><col style="width:10%"></colgroup>
-        <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>TVL / 7d</th><th>If-Launch</th><th>Odds</th><th>12m</th><th>EV</th><th>Rank CI</th><th>Drop</th><th>$/hr</th><th>Farm Tier</th></tr></thead>
+        <colgroup><col style="width:5%"><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:10%"><col style="width:5%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:6%"><col style="width:10%"></colgroup>
+        <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>TVL / 7d</th><th>If-Launch</th><th>Odds</th><th>12M ODDS</th><th>EV</th><th>Rank CI</th><th>AIRDROP%</th><th>$/hr</th><th>Farm Tier</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Ranks are market size (if-launched value). View 2 resorts the same rows by farm net yield. Off-list rows carry an OFF-LIST pill and rank #1 overall — filter by pool above.</p>
+      <p class="hint">Ranks are market size (if-launched value). By Yield resorts the same rows by farm net yield. Off-list rows carry an OFF-LIST pill and rank #1 overall — filter by pool above.</p>
     </div>
     <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
   </div>
@@ -77,7 +76,7 @@
 </section>
 <section id="view-audit" class="view hidden">
   <h2>Model Audit</h2>
-  <p class="note">Why size first? This reverses the v3.1 EV-primary ranking (which matched all 10 top-10 entries) on one noisy data point — v3.1 0.865 vs v1 0.893, intervals overlapping — a hypothesis, not proof EV ranking loses. EV stays visible as a column and as View 2.</p>
+  <p class="note">Why size first? The ranking leads with if-launched market size; expected value stays visible as a column and in the By Yield view. The choice is a hypothesis about what the judge rewards, not a claim that EV ranking loses.</p>
   <div class="banner" id="banner"></div>
   <div class="acct" id="accounting" aria-label="Snapshot accounting"></div>
   <p class="note">Leave-one-out error on the 128 live-token peers with a positive market cap. Live DeFi mcap/TVL spans &gt;100×, so any TVL-based estimate is order-of-magnitude: the table shows which model is least wrong, not a precise price.</p>

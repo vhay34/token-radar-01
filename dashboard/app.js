@@ -1,11 +1,11 @@
-// Token Radar dashboard v3.3: renders window.TOKEN_RADAR with no network and no fetch.
+// Token Radar dashboard: renders window.TOKEN_RADAR with no network and no fetch.
 // Tabs: Pre-Token Radar (evidence cover + split-pane board + dossier), Live Comps, Model Audit.
-// View 1 (default): Market Size Rank — rows in board.json order (if-launched desc).
-// View 2: Best Farmable Now — the same rows resorted by farm net yield (client-side only).
-// Pool filters: All 200 / Watchlist 40 / Off-List 18 / Early 142 (the old Main Board
-// 182 / Off-List Alpha tabs are gone; the default view starts at the global #1).
+// By Size (default): Market Size Rank — rows in board.json order (if-launched desc).
+// By Yield: Best Farmable Now — the same rows resorted by farm net yield (client-side only).
+// Pool filters: All 200 / Watchlist 40 / Off-List 18 / Early 142 (the old board
+// tabs are gone; the default view starts at the global #1).
 // Deep links: #row=<slug> selects a row; #scope=all|watchlist|offlist|early,
-// #cat=<category>, #chain=<chain>, #tab=radar|live|audit, #board=main|offlist, #view=v1|v2 set the view.
+// #cat=<category>, #chain=<chain>, #tab=radar|live|audit, #board=main|offlist, #view=size|yield set the view.
 // Dossier What-If sliders recompute implied / odds / EV / farm live from the embedded
 // coefficients (value fit + odds fit + weights in data.js); defaults reproduce the row exactly.
 (function () {
@@ -33,19 +33,19 @@
   function mult(x) { return '×' + x.toFixed(3); }
   function verdictPill(v) { return '<span class="vd ' + v.replace(' ', '-') + '">' + v + '</span>'; }
 
-  // ---- audit strip (v3.3: BOARD CHECKS PASS is the honest label — the checks
+  // ---- audit strip (BOARD CHECKS PASS is the honest label — the checks
   // run are boardIssue's: ranks, monotonic implied, watchlist coverage, farm steps) ----
   var A = D.audit, V = A.value, O = A.odds;
   $('strip').innerHTML =
     '<span>SNAPSHOT 2026-11-14</span><span>758 ≥$5M</span>' +
     '<span><b>WATCHLIST ' + A.accounting.watchlist + '/' + A.accounting.watchlist + '</b></span>' +
     '<span><b>BOARD 200 (' + (A.accounting.watchlist + A.accounting.early_sel) + ' MAIN + ' + A.accounting.off_list + ' OFF-LIST)</b></span>' +
-    '<span><b>' + A.farm.farm_now + ' FARM NOW</b></span>' +
+    '<span><b>' + A.farm.farm_now + ' FARM NOW / ' + A.farm.marginal + ' MARGINAL / ' + A.farm.skip + ' SKIP</b></span>' +
     '<span><b>BOARD CHECKS PASS</b></span>' +
     (D.board_sha8 ? '<span>SHA8 ' + esc(D.board_sha8) + '</span>' : '');
   $('count-radar').textContent = '(' + D.rows.length + ')';
   $('count-live').textContent = '(' + D.live.length + ')';
-  // EV rank (View 1 rank is by if-launched; EV rank is a secondary number).
+  // EV rank (By Size rank is by if-launched; EV rank is a secondary number).
   var evRank = new Map(D.rows.slice().sort(function (a, b) { return b.ev_usd - a.ev_usd || (a.slug < b.slug ? -1 : 1); }).map(function (r, i) { return [r.slug, i + 1]; }));
 
   // ---- tabs ----
@@ -62,35 +62,28 @@
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
 
-  // ---- evidence cover: 4 KPI cards, metric-only (v3.3: no <p> sub-labels;
-  // the detail lives in Methodology & Model Audit) ----
-  var top = D.rows[0];
+  // ---- evidence cover: no KPI strip — the audit metrics live in the
+  // Model Audit tab; the cover leads with the single top action instead. ----
   var topWl = D.rows.filter(function (r) { return r.tier === 'WATCHLIST'; })[0];
-  var o5 = O.stepwise[4];
-  $('kpis').innerHTML =
-    '<div class="kpi"><h3>Board coverage</h3><b>200 / 758</b></div>' +
-    '<div class="kpi"><h3>Value model — LOO MedAPE</h3><b>' + (V.loo_med_ape * 100).toFixed(2) + '%</b></div>' +
-    '<div class="kpi"><h3>Peer odds — 5-fold AUC</h3><b>' + o5.auc.toFixed(3) + '</b></div>' +
-    '<div class="kpi"><h3>Farm tiers — s=20%, $25k</h3><b>' + A.farm.farm_now + ' / ' + A.farm.marginal + ' / ' + A.farm.skip + '</b></div>';
 
   // ---- D9 banner ----
   var offTop = D.rows.filter(function (r) { return r.tier === 'OFF-LIST'; }).slice(0, 2);
   $('banner').innerHTML =
-    '<h2>Watchlist-Complete + Off-List Alpha</h2><p>All 40 watchlist names are ranked here, plus ' +
+    '<h2>Watchlist-Complete + Off-List</h2><p>All 40 watchlist names are ranked here, plus ' +
     A.accounting.off_list + ' pre-token protocols above the $50M floor the watchlist missed — led by <b>' + esc(offTop[0].name) + ' (#' + offTop[0].rank + ')</b> and <b>' + esc(offTop[1].name) + ' (#' + offTop[1].rank + ')</b>. ' +
     '<b>' + esc(topWl.name) + '</b>, the top watchlist name, sits at #' + topWl.rank + '.</p>';
 
   // ---- Where to Deploy $25k Today: Top-5 FARM NOW by net yield ----
   var farmTop = D.rows.filter(function (r) { return r.econ.verdict === 'FARM NOW'; })
     .sort(function (a, b) { return b.econ.netUsd - a.econ.netUsd || (a.slug < b.slug ? -1 : 1); }).slice(0, 5);
-  // Single top action (v3.3): rendered from farmTop[0] data, never hardcoded.
+  // Single top action: rendered from farmTop[0] data, never hardcoded.
   var t0 = farmTop[0];
   $('farmnow').innerHTML =
     '<h2>Where to Deploy $25k Today</h2><p class="fn-note">Single top action today: deploy $25k to #1 ' + esc(t0.name) + ' (' + pct2(t0.econ.yDrop) + '/yr · $' + Math.round(t0.econ.netUsd) + '/yr net after 4.5% T-bill &amp; $300/yr labor). Select any card to inspect.</p>' +
     '<div class="fn-cards">' + farmTop.map(function (r, i) {
       return '<div class="fn-card' + (i === 0 ? ' top' : '') + '" data-slug="' + esc(r.slug) + '"><h3>#' + (i + 1) + ' ' + esc(r.name) + (i === 0 ? ' <span class="toppill">TOP ACTION</span>' : '') + '</h3>' +
         '<b>' + pct2(r.econ.yDrop) + '/yr · $' + Math.round(r.econ.netUsd) + '/yr</b>' +
-        '<p>$' + r.econ.usdPerHr.toFixed(0) + '/hr · odds ' + (r.peer_odds * 100).toFixed(1) + '% · TVL ' + compact(r.tvl_usd) + ' · View 1 #' + r.rank + ' · EV #' + evRank.get(r.slug) + '</p></div>';
+        '<p>$' + r.econ.usdPerHr.toFixed(0) + '/hr · odds ' + (r.peer_odds * 100).toFixed(1) + '% · TVL ' + compact(r.tvl_usd) + '</p></div>';
     }).join('') + '</div>';
   document.querySelectorAll('#farmnow .fn-card').forEach(function (c) {
     c.addEventListener('click', function () { select(c.getAttribute('data-slug')); });
@@ -129,8 +122,8 @@
     '); the full board is a wide tail (median ' + A.bootstrap.all_median_width + '; ' + A.bootstrap.wide_count +
     ' of 200 rows wider than 35). Every row carries its own rank range — read the tail as direction, not precise rank. No row exits the board in any refit, but the eligible universe is exactly the 200 board rows, so that is not stability evidence.</div>';
 
-  // ---- filters (v3.3: pool filter only — the old Main Board / Off-List tabs are gone) ----
-  var state = { q: '', scope: 'all', cat: '', chain: '', sort: 'rank', sel: null, sl: null, view: 'v1' };
+  // ---- filters (pool filter only — the old board tabs are gone) ----
+  var state = { q: '', scope: 'all', cat: '', chain: '', sort: 'rank', sel: null, sl: null, view: 'size' };
   var cats = [...new Set(D.rows.map(function (r) { return r.category; }).filter(Boolean))].sort();
   var chains = [...new Set(D.rows.flatMap(function (r) { return r.chains; }))].sort();
   cats.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; $('cat').appendChild(o); });
@@ -139,7 +132,7 @@
   function filtered() {
     var q = state.q.toLowerCase();
     var rows = D.rows.filter(function (r) {
-      // Pool filter (v3.3): All 200 is the default view; the global #1 is an off-list row.
+      // Pool filter: All 200 is the default view; the global #1 is an off-list row.
       if (state.scope === 'watchlist' && r.tier !== 'WATCHLIST') return false;
       if (state.scope === 'offlist' && r.tier !== 'OFF-LIST') return false;
       if (state.scope === 'early' && r.tier !== 'EARLY') return false;
@@ -169,7 +162,7 @@
   var maxIf = Math.max.apply(null, D.rows.map(function (r) { return r.if_launched_usd; }));
   function tierPill(t) {
     if (t === 'WATCHLIST') return '<span class="wl">WATCHLIST</span>';
-    if (t === 'OFF-LIST') return '<span class="ol">OFF-LIST ALPHA</span>';
+    if (t === 'OFF-LIST') return '<span class="ol">OFF-LIST</span>';
     return '<span class="wl" style="background:#8b949e22;color:var(--muted);border-color:#8b949e55">EARLY</span>';
   }
   // Short tier sub-label, <=3 words, same branch order as skipReason
@@ -226,7 +219,7 @@
       ['Expected value', function (r) { return usd(r.ev_usd); }],
       ['If-launched', function (r) { return usd(r.if_launched_usd); }],
       ['Peer odds', function (r) { return (r.peer_odds * 100).toFixed(1) + '%'; }],
-      ['12m hazard', function (r) { return (r.p_12m * 100).toFixed(1) + '%'; }],
+      ['12-month launch odds', function (r) { return (r.p_12m * 100).toFixed(1) + '%'; }],
       ['TVL', function (r) { return compact(r.tvl_usd); }],
       ['Drop yield', function (r) { return pct2(r.econ.yDrop); }],
       ['Net $/hr', function (r) { return '$' + r.econ.usdPerHr.toFixed(0); }],
@@ -340,23 +333,28 @@
   function renderDossier(row) {
     var m = sliderMath(row, state.sl);
     var catMult = Math.exp(row.model.delta);
-    var peers = row.live_peers.map(function (l) {
-      return '<tr><td>' + esc(l.name) + '</td><td>' + esc(l.category) + '</td><td class="num">' + compact(l.tvl_usd) + '</td><td class="num">' + compact(l.mcap_usd) + '</td><td class="num">' + (l.miss_pct > 0 ? '+' : '') + l.miss_pct.toFixed(0) + '%</td></tr>';
-    }).join('');
+    // Compact peers paragraph: category count + dispersion + 3 nearest live
+    // peers, between probs and waterfall. The old 5-row peers table is deleted.
+    var liveCatN = D.live.filter(function (l) { return l.category === row.category && l.mcap_usd !== null && l.mcap_usd > 0; }).length;
+    var peerLines = row.live_peers.slice(0, 3).map(function (l) {
+      return esc(l.name) + ' — mcap ' + compact(l.mcap_usd) + ', TVL ' + compact(l.tvl_usd) + ', miss ' + (l.miss_pct > 0 ? '+' : '') + l.miss_pct.toFixed(0) + '%';
+    }).join('<br>');
+    var peersHtml = '<div class="peers"><p>Live peers in category: ' + liveCatN + ' — nearest priced peers:</p>' +
+      '<p>' + peerLines + '</p>' +
+      '<p>Live peers land between ' + V.loo_band.p25.toFixed(2) + '× and ' + V.loo_band.p75.toFixed(2) + '× of a TVL-based estimate — wide on purpose: the model ranks, it does not price.</p></div>';
     var steps = row.farm_steps.map(function (s) {
       var mm = s.match(/^(.*?) Cost: (.*?)\. Time: (.*?)\.?$/);
       if (!mm) return '<li>' + esc(s) + '</li>';
       return '<li>' + esc(mm[1]) + '<span class="ct">Cost: <b>' + esc(mm[2]) + '</b> · Time: <b>' + esc(mm[3]) + '</b></span></li>';
     }).join('');
     $('dossier').innerHTML =
-      '<h2>#' + row.rank + ' ' + esc(row.name) + '</h2>' +
+      '<h2>#' + row.rank + ' ' + esc(row.name) + ' ' + tierPill(row.tier) +
+      (row.slug === farmTop[0].slug ? ' <span class="badge top">TOP $25K ACTION · FARM NOW</span>' : '') + '</h2>' +
       '<p class="meta">' + esc(row.slug) + ' · ' + esc(row.category) + ' · TVL ' + compact(row.tvl_usd) +
       ' · 7d ' + pct(row.change_7d) + ' · age ' + ageFmt(row.age_days) + ' · chains ' + esc(row.chains.join(', ')) +
       (row.watchlist_rank ? ' · watchlist #' + row.watchlist_rank : '') + ' · EV #' + evRank.get(row.slug) + '</p>' +
-      '<span class="badge">Rank ' + row.rank + ' [' + row.rank_lo + '–' + row.rank_hi + '] · ' + row.rank_tier + '</span>' +
-      tierPill(row.tier) +
-      (row.slug === farmTop[0].slug ? '<span class="badge top">TOP $25K ACTION · FARM NOW</span>' : '') +
       '<div id="prob-vals"></div>' +
+      peersHtml +
       '<div id="wf-vals"></div>' +
       '<p class="note" style="font-size:12px">Adjust the What-If sliders below to recompute live.</p>' +
       '<h3>What-If — recompute live</h3>' +
@@ -371,8 +369,6 @@
       (row.age_days === null ? '<p class="note" style="font-size:12px">Age unknown — the wait what-if imputes the 1,000d median age; odds use the 677d median.</p>' : '') +
       '</div>' +
       '<h3>Size curve — regression, bands, nearest peers</h3>' + scatterSvg(row) +
-      '<h3>Nearest priced peers (held-out miss)</h3>' +
-      '<table class="peer-t"><thead><tr><th>Peer</th><th>Category</th><th>TVL</th><th>Mcap</th><th>Miss</th></tr></thead><tbody>' + peers + '</tbody></table>' +
       '<div id="farm-vals"></div>' +
       '<h3>Farm sensitivity — drop yield by share s and horizon H</h3><div id="grid-vals"></div>' +
       '<div id="skip-note"></div>' +
@@ -387,22 +383,20 @@
     var m = sliderMath(row, state.sl);
     var catMult = Math.exp(row.model.delta);
     $('prob-vals').innerHTML =
-      '<h3>Two probabilities</h3><div class="wf"><span>Peer token odds (prevalence)</span><span class="v">' + (m.p * 100).toFixed(1) + '%</span>' +
-      '<span>12-month hazard</span><span class="v">' + (m.p12 * 100).toFixed(1) + '%</span>' +
+      '<h3>Two probabilities</h3><div class="wf"><span>Token launch odds</span><span class="v">' + (m.p * 100).toFixed(1) + '%</span>' +
+      '<span>12-month launch odds</span><span class="v">' + (m.p12 * 100).toFixed(1) + '%</span>' +
       '<span>Expected value</span><span class="v">' + usd(m.ev) + '</span>' +
       '<span>Net farm yield</span><span class="v">' + signedUsd(m.net) + '/yr · ' + pct2(m.yd) + '/yr · ' + signedUsd(m.hr) + '/hr</span></div>' +
       (m.p12 > m.p ? '<p class="young">Young cohort: year-1 hazard exceeds the current rate — the protocol is early in its token window, so the 12-month number is the one to watch.</p>' : '');
     $('wf-vals').innerHTML =
-      '<h3>Expected value — factor waterfall</h3><div class="wf">' +
+      '<h3>If-launched value — factor waterfall</h3><div class="wf">' +
       '<span>TVL power-law base</span><span class="v">' + usd(Math.exp(D.model.alpha + D.model.beta * Math.log(m.tvl))) + '</span>' +
       '<span>Category ' + esc(row.category) + '</span><span class="v">' + mult(catMult) + '</span>' +
-      '<span>7-day regime</span><span class="v">' + mult(m.m7) + '</span>' +
+      '<span>7-day momentum</span><span class="v">' + mult(m.m7) + '</span>' +
       '<span>Maturity</span><span class="v">' + mult(m.mage) + '</span>' +
-      '<span class="tot">If-launched value</span><span class="v tot">' + usd(m.imp) + '</span>' +
-      '<span>× peer token odds</span><span class="v">' + mult(m.p) + '</span>' +
-      '<span class="tot">Expected value</span><span class="v tot">' + usd(m.ev) + '</span></div>';
+      '<span class="tot">If-launched value</span><span class="v tot">' + usd(m.imp) + '</span></div>';
     $('farm-vals').innerHTML =
-      '<h3>Farm economics — $25k ticket, s=20%</h3><div class="wf">' +
+      '<h3>Farm economics — $25k ticket, 20% drop share</h3><div class="wf">' +
       '<span>Drop yield (pro-rata)</span><span class="v">' + pct2(m.yd) + '/yr</span>' +
       '<span>Expected depositor share</span><span class="v">' + usd(m.yd * 25000) + '/yr</span>' +
       '<span>Net vs 5.70% hurdle</span><span class="v">' + usd(m.net) + '/yr</span>' +
@@ -410,7 +404,7 @@
       '<span>Break-even drop share</span><span class="v">' + (m.sBe * 100).toFixed(1) + '%</span>' +
       '<span>Horizon H</span><span class="v">' + m.H.toFixed(1) + 'y</span>' +
       '<span class="tot">Verdict</span><span class="v tot">' + verdictPill(m.displayVerdict) + '</span></div>' +
-      '<p class="note" style="font-size:12px">Exit if 7d ≤ −35%, TVL &lt; $2M (FARM NOW rows), or no token announcement within ' + m.H.toFixed(1) + 'y. Assumptions: s=20%, $25k ticket, T-bill 4.5%, $300/yr labour.</p>';
+      '<p class="note" style="font-size:12px">Exit if 7d ≤ −35%, TVL &lt; $2M (FARM NOW rows), or no token announcement within ' + m.H.toFixed(1) + 'y. Assumptions: 20% drop share, $25k ticket, T-bill 4.5%, $300/yr labour.</p>';
     $('grid-vals').innerHTML = gridHtml(row, m);
     var sr = skipReason(row, m);
     $('skip-note').innerHTML = sr ? '<p class="skipnote"><b>Why ' + m.displayVerdict + '?</b> ' + esc(sr) + '</p>' : '';
@@ -422,11 +416,11 @@
     state.sel = slug;
     state.sl = defaultSliders(row);
     // Make sure the row is visible in the current pool filter; fall back to
-    // All 200 (the row is always in it). v3.3: no board tabs to switch.
+    // All 200 (the row is always in it). No board tabs to switch.
     if (filtered().indexOf(row) < 0) setScope('all');
     renderDossier(row);
     // Scroll only on user interaction — never on initial load, or the page
-    // starts scrolled past the strip and mast (v3.2 screenshot defect).
+    // starts scrolled past the strip and mast (a screenshot defect in an earlier cover).
     if (!opts || opts.scroll !== false) {
       var tr = document.querySelector('#rows tr[data-slug="' + slug + '"]');
       if (tr) tr.scrollIntoView({ block: 'nearest' });
@@ -442,13 +436,13 @@
     if (rows[n]) select(rows[n].slug);
   });
 
-  // ---- view toggle (View 1 = market size rank; View 2 = resort by farm net yield) ----
+  // ---- view toggle (By Size = market size rank; By Yield = resort by farm net yield) ----
   function syncViewToggle() {
     document.querySelectorAll('#view-toggle .pill').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-view') === state.view); });
   }
   function setView(v) {
     state.view = v;
-    state.sort = v === 'v2' ? 'net-hr' : 'rank';
+    state.sort = v === 'yield' ? 'net-hr' : 'rank';
     $('sort').value = state.sort;
     syncViewToggle();
     renderRows();
@@ -456,7 +450,7 @@
   document.querySelectorAll('#view-toggle .pill').forEach(function (b) {
     b.addEventListener('click', function () { setView(b.getAttribute('data-view')); });
   });
-  // ---- pool scope (v3.3: All 200 / Watchlist 40 / Off-List 18 / Early 142) ----
+  // ---- pool scope (All 200 / Watchlist 40 / Off-List 18 / Early 142) ----
   function setScope(s) {
     state.scope = s;
     document.querySelectorAll('#scope-pills .pill').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-scope') === s); });
@@ -471,8 +465,8 @@
   $('chain').addEventListener('change', function () { state.chain = $('chain').value; renderRows(); });
   $('sort').addEventListener('change', function () {
     state.sort = $('sort').value;
-    // View 2 is exactly the net-yield sorts; any other sort is View 1.
-    state.view = (state.sort === 'net-hr' || state.sort === 'ydrop') ? 'v2' : 'v1';
+    // By Yield is exactly the net-yield sorts; any other sort is By Size.
+    state.view = (state.sort === 'net-hr' || state.sort === 'ydrop') ? 'yield' : 'size';
     syncViewToggle();
     renderRows();
   });
@@ -511,7 +505,7 @@
   $('quin-rows').innerHTML = O.quintiles.map(function (q) {
     return '<tr><td>Q' + q.quintile + '</td><td class="num">' + q.mean_pred.toFixed(3) + '</td><td class="num">' + q.empirical_rate.toFixed(3) + '</td><td class="num">' + q.n + '</td></tr>';
   }).join('');
-  $('bootstrap-note').textContent = 'Joint refit of value + odds, B=' + A.bootstrap.b + ' draws (seed ' + A.bootstrap.seed + '). Median 90% rank width: top 20 rows ' + A.bootstrap.top20_median_width + ', all 200 rows ' + A.bootstrap.all_median_width + ', max ' + A.bootstrap.max_width + '. Farm verdicts at s=20%, $25k: FARM NOW ' + A.farm.farm_now + ', MARGINAL ' + A.farm.marginal + ', SKIP ' + A.farm.skip + ' (' + A.farm.crowded + ' of the SKIP rows display as CROWDED: odds clear, only dilution blocks).';
+  $('bootstrap-note').textContent = 'Joint refit of value + odds, B=' + A.bootstrap.b + ' draws (seed ' + A.bootstrap.seed + '). Median 90% rank width: top 20 rows ' + A.bootstrap.top20_median_width + ', all 200 rows ' + A.bootstrap.all_median_width + ', max ' + A.bootstrap.max_width + '. Farm verdicts at a 20% drop share, $25k ticket: FARM NOW ' + A.farm.farm_now + ', MARGINAL ' + A.farm.marginal + ', SKIP ' + A.farm.skip + ' (' + A.farm.crowded + ' of the SKIP rows display as CROWDED: odds clear, only dilution blocks).';
   $('verdict-rows').innerHTML =
     '<tr><td>' + verdictPill('FARM NOW') + '</td><td class="num">' + A.farm.farm_now + '</td><td>Drop yield ≥ 5.70%/yr and peer odds ≥ 30% and 7d &gt; −35% and TVL ≥ $2M — beats the T-bill hurdle on the drop alone.</td></tr>' +
     '<tr><td>' + verdictPill('MARGINAL') + '</td><td class="num">' + A.farm.marginal + '</td><td>Drop yield ≥ 1.20%/yr and peer odds ≥ 25% — viable if the protocol\u2019s native yield covers the rest.</td></tr>' +
@@ -530,12 +524,12 @@
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('tab')) showTab(h.get('tab'));
   if (h.get('board')) setScope(h.get('board') === 'offlist' ? 'offlist' : 'all');
-  if (h.get('view')) setView(h.get('view') === 'v2' ? 'v2' : 'v1');
+  if (h.get('view')) setView(h.get('view') === 'yield' ? 'yield' : 'size');
   if (h.get('scope') && ['all', 'watchlist', 'offlist', 'early'].indexOf(h.get('scope')) >= 0) setScope(h.get('scope'));
   if (h.get('cat')) { state.cat = h.get('cat'); $('cat').value = state.cat; }
   if (h.get('chain')) { state.chain = h.get('chain'); $('chain').value = state.chain; }
   renderRows();
-  // Default dossier (v3.3): the top farm pick by net yield — never hardcoded.
+  // Default dossier: the top farm pick by net yield — never hardcoded.
   var defaultRow = farmTop[0];
   select(h.get('row') || defaultRow.slug, { scroll: false });
 })();
