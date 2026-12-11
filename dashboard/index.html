@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token protocols ranked by implied value</title>
+<title>Token Radar: pre-token protocols ranked by expected value</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
     <h1>Token Radar</h1>
     <p class="sub">Which pre-token protocol is worth farming next — and what to do about it.</p>
   </div>
-  <p class="method">Model <strong>radar-3-peer-odds</strong>: sublinear TVL power law fitted on 128 live-token peers, shrunk category deltas, bounded 7-day and age modifiers — plus audited peer odds, 300-refit bootstrap rank ranges and pro-rata farm economics. Rows are ranked by calibrated if-launched implied market cap; peer odds (5-fold CV AUC 0.67) are shown as a risk lens and a farm-hurdle discount, never as a ranking multiplier. Every number below comes from the sealed 14 Nov 2026 snapshot; no protocol name is special-cased.</p>
+  <p class="method">Model <strong>radar-3.1-ev-clean</strong>: rows ranked by expected value — if-launched implied market cap from a sublinear TVL power law fitted on 128 live-token peers, shrunk category deltas, bounded 7-day and age modifiers — times peer token odds from a 5-feature logistic model. Board 200 = 40 watchlist + 18 off-list above the $50M floor + 142 early. Every number below comes from the sealed 14 Nov 2026 snapshot; no protocol name is special-cased.</p>
 </header>
 <nav class="tabs" role="tablist" aria-label="Views">
   <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Pre-Token Radar <span id="count-radar"></span></button>
@@ -21,34 +21,45 @@
   <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
 </nav>
 <section id="view-radar" class="view">
+  <div class="kpis" id="kpis" aria-label="Headline evidence"></div>
+  <div class="banner" id="banner"></div>
+  <div class="acct" id="accounting" aria-label="Snapshot accounting"></div>
+  <div class="valid" id="validation" aria-label="Validation tables"></div>
   <div class="toolbar" role="search">
     <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
     <div class="pills" id="scope-pills">
       <button data-scope="all" class="pill active">All 200</button>
       <button data-scope="watchlist" class="pill">Watchlist 40</button>
-      <button data-scope="early" class="pill">Early 160</button>
+      <button data-scope="offlist" class="pill">Off-List Alpha</button>
+      <button data-scope="early" class="pill">Early</button>
+      <button data-scope="farmnow" class="pill">FARM NOW</button>
+      <button data-scope="marginal" class="pill">MARGINAL</button>
+      <button data-scope="skip" class="pill">SKIP</button>
     </div>
     <select id="cat" aria-label="Category"><option value="">All categories</option></select>
     <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
     <select id="sort" aria-label="Sort by">
-      <option value="implied">Sort: implied value</option>
-      <option value="odds-ev">Sort: odds-adjusted EV</option>
+      <option value="ev">Sort: expected value (rank)</option>
+      <option value="iflaunched">Sort: if-launched value</option>
+      <option value="odds">Sort: peer token odds</option>
+      <option value="p12m">Sort: 12-month hazard</option>
+      <option value="ydrop">Sort: drop yield</option>
       <option value="net-hr">Sort: farm net $/hr</option>
       <option value="tvl">Sort: TVL</option>
       <option value="growth">Sort: 7-day growth</option>
       <option value="age">Sort: age</option>
       <option value="name">Sort: name</option>
     </select>
-    <select id="verdict" aria-label="Farm verdict"><option value="">All verdicts</option><option value="T-BILL+">T-BILL+</option><option value="CARRY">CARRY</option><option value="SKIP">SKIP</option></select>
   </div>
+  <div class="cmp-tray hidden" id="cmp-tray" aria-label="Compare"></div>
   <div class="split">
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
-        <colgroup><col style="width:7%"><col style="width:27%"><col style="width:12%"><col style="width:18%"><col style="width:10%"><col style="width:14%"><col style="width:12%"></colgroup>
-        <thead><tr><th>#</th><th>Protocol</th><th>TVL / 7d / Age</th><th>Implied value</th><th>Odds</th><th>Odds-adj. EV</th><th>Farm verdict</th></tr></thead>
+        <colgroup><col style="width:5%"><col style="width:19%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:5%"><col style="width:5%"><col style="width:9%"><col style="width:8%"><col style="width:6%"><col style="width:6%"><col style="width:10%"></colgroup>
+        <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>TVL / 7d</th><th>If-Launched</th><th>Odds</th><th>12m</th><th>EV</th><th>90% Rank CI</th><th>y_drop</th><th>$/hr</th><th>Farm Tier</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Use ↑ / ↓ to step through rows. Click a row for its dossier. Sorting by odds-adjusted EV or net $/hr is a lens — the rank numbers never change.</p>
+      <p class="hint">Use ↑ / ↓ to step through rows. Click a row for its dossier. Sorting is a lens — the rank numbers never change. Ranks are expected value: if-launched value × peer token odds.</p>
     </div>
     <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
   </div>
@@ -56,7 +67,7 @@
 <section id="view-live" class="view hidden">
   <p class="note">Live-token protocols are the market's own values, never a model's. The fit used the 128 with a positive market cap; the 16 with market cap at or below zero are listed as excluded, because a log fit cannot use them.</p>
   <table class="live-table">
-    <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>7d</th><th>In fit</th></tr></thead>
+    <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>7d</th><th>Model implied</th><th>Miss</th><th>In fit</th></tr></thead>
     <tbody id="live-rows"></tbody>
   </table>
 </section>
@@ -75,11 +86,16 @@
     <thead><tr><th>Fold</th><th>This model — median error</th><th>Starter — median error</th></tr></thead>
     <tbody id="cv5-rows"></tbody>
   </table>
-  <h2>Peer odds — 5-fold cross-validation</h2>
-  <p class="note">L2 logistic regression on all 758 snapshot rows (live token = 1). Honest ceiling on this snapshot: AUC about 0.67. That is why odds never multiply the board's implied value — they are a risk signal, a sort lens, and a discount inside farm economics.</p>
+  <h2>Peer odds — stepwise 5-fold cross-validation</h2>
+  <p class="note">L2 logistic regression on all 758 snapshot rows (any token record = 1). Each row adds one feature; the placebo permutes 7-day growth across protocols. 7-day growth is kept as a regime correction — its coefficient is negative (−0.28): a hot week lowers token odds, it is not a momentum signal.</p>
   <table class="audit-table">
-    <thead><tr><th>Metric</th><th>Peer odds</th><th>Baseline</th></tr></thead>
+    <thead><tr><th>Features</th><th>AUC</th><th>Brier</th><th>Brier skill vs null</th><th>ECE5</th></tr></thead>
     <tbody id="odds-rows"></tbody>
+  </table>
+  <h2>Odds calibration — quintiles (out-of-fold, clamped)</h2>
+  <table class="audit-table">
+    <thead><tr><th>Quintile</th><th>Mean predicted</th><th>Empirical rate</th><th>n</th></tr></thead>
+    <tbody id="quin-rows"></tbody>
   </table>
   <h2>Bootstrap rank ranges &amp; farm verdicts</h2>
   <p class="note" id="bootstrap-note"></p>
@@ -88,13 +104,9 @@
     <tbody id="verdict-rows"></tbody>
   </table>
   <h2>Leakage &amp; discipline audit</h2>
-  <p class="note">Three signals were tested and barred, because they leak the answer instead of predicting it. A classifier that scores AUC 0.67 must not be allowed to distort dollar ranks.</p>
-  <dl class="fit">
-    <dt>CoinGecko id / symbol</dt><dd>Barred. 144 of 158 protocols with a Gecko id record a token; 0 of 600 without one do. Presence is the answer, not a predictor.</dd>
-    <dt>Missing listing date</dt><dd>Barred as a feature. Protocols with no listing date show a 34% live rate vs 16% for dated ones — a DefiLlama metadata artifact, not a launch signal. Null ages are imputed to the fold median instead.</dd>
-    <dt>7-day growth in the odds model</dt><dd>Dropped. Live peers sit at median −9.31% in this snapshot — a drawdown regime, not a launch signal. The value model keeps its bounded ±12% momentum modifier; the odds model does not use 7-day growth at all.</dd>
-    <dt>Walk-forward value test</dt><dd id="wf-note"></dd>
-  </dl>
+  <p class="note">Six signals were tested and barred, because they leak the answer instead of predicting it. The odds model is reported with its honest ceiling (AUC 0.74) and its failures, not just its wins.</p>
+  <dl class="fit" id="leak-list"></dl>
+  <p class="note" id="wf-note"></p>
 </section>
 <script src="../data.js"></script>
 <script src="app.js"></script>

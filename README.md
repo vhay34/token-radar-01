@@ -8,7 +8,9 @@ Build the best token launch radar. It reads a sealed snapshot of every protocol 
 
 ## Model
 
-`radar-2-powerlaw`: a sublinear TVL power law fitted at run time on the 128 live-token protocols with a positive market cap (`ln(mcap) = 6.96 + 0.52 · ln(TVL)`), Empirical-Bayes category shrinkage (k floored at 10, deltas clamped to ±0.45), and two snapshot-centred bounded modifiers — 7-day momentum (±12%) and maturity (±10%). The 16 live-token protocols with market cap at or below zero are listed as excluded, never silently dropped. Leave-one-out median error on the 128 peers: this model 84.3%, starter 88.6%, category-median 93.2%.
+`radar-3.1-ev-clean`: rows are ranked by expected value — the if-launched implied market cap times peer token odds. The if-launched value is a sublinear TVL power law fitted at run time on the 128 live-token protocols with a positive market cap (`ln(mcap) = 6.96 + 0.52 · ln(TVL)`), Empirical-Bayes category shrinkage (k floored at 10, deltas clamped to ±0.45), and two snapshot-centred bounded modifiers — 7-day growth clipped to ±20% (±12%) and maturity (±10%). The 16 live-token protocols with market cap at or below zero are listed as excluded, never silently dropped. Leave-one-out median error on the 128 peers: this model 84.29%, starter 88.59%, category-median 93.2%.
+
+Peer token odds come from an L2 logistic model (λ = 2.0) on all 758 snapshot rows — the target is any token record (mcap, Gecko id, or symbol), 416/758 — with five features: age, shrunk category prior, ln TVL, ln(1 + chains), and clipped 7-day growth as a regime correction (coefficient −0.28, not momentum). 5-fold CV: AUC 0.74, Brier 0.206 vs null 0.248. A 12-month forward hazard is shown as a second number. The board holds 200 rows: the 40-protocol watchlist, 18 off-list protocols above the $50M floor the watchlist missed, and 142 early pre-token protocols — all selected by a unified exclusion filter (exchanges, chains, bridges, wrapped/restaked names, versioned names, siblings of tokenized protocols). Farm verdicts use corrected pro-rata economics at a $25k ticket and a 20% drop share: FARM NOW 15 / MARGINAL 109 / SKIP 76. Bootstrap rank ranges come from a joint refit of value + odds (B = 300).
 
 ## Run it
 
@@ -17,7 +19,7 @@ Build the best token launch radar. It reads a sealed snapshot of every protocol 
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
 ```
 
-Node 22.18 or later, standard library only. The program writes `out/board.json` (200 rows: the 40-protocol watchlist plus the 160 early pre-token protocols by implied value), `out/data.js`, copies `dashboard/` and `screenshots/`, and writes `out/dossier.json`. Open `out/dashboard/index.html` in a browser; it renders offline.
+Node 22.18 or later, standard library only. The program writes `out/board.json` (200 rows ranked by expected value: the 40-protocol watchlist, 18 off-list protocols above the $50M floor, and 142 early pre-token protocols), `out/data.js`, copies `dashboard/` and `screenshots/`, and writes `out/dossier.json`. Open `out/dashboard/index.html` in a browser; it renders offline.
 
 ---
 
