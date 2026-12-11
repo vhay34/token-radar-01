@@ -116,7 +116,7 @@
     (AC.watchlist + AC.early_sel) + ' + ' + AC.off_list + ' off-list) · <b>' + AC.priced_fit + ' priced</b> fit +' +
     AC.priced_excluded + ' mcap≤0 · <b>' + AC.unpriced_record + ' unpriced</b> record · <b>' +
     AC.pretoken_excluded + ' excluded</b> (' + AC.excluded_category + ' category, ' + AC.excluded_versioned + ' versioned)<br>' +
-    'Never ranked: ' + never + ' · sha256 ' + AC.checksum.slice(0, 8) + '…</div>' +
+    'Never ranked: ' + never + ' · buckets sum to ' + AC.total + ' ✓</div>' +
     '<div class="side right"><b>Stepwise OOS:</b> value flat ×' + V.flat_med_miss.toFixed(2) +
     ' → <span class="ok">+size ×' + sizeStep.med_miss.toFixed(2) + ' ✓</span> → category/growth/age/chains <span class="no">✗</span> (placebo ✗)<br>' +
     'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +

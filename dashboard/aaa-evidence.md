@@ -6,7 +6,7 @@ value (if-launched value x peer launch odds), shows what a $25K ticket
 actually earns farming each one, and states its own error bars on the cover.
 Every number is computed at runtime from the snapshot; nothing is
 hard-coded per protocol, and screenshots render the same data (cover
-strip carries the board sha256).
+strip shows the bucket sum; checksum in Model Audit).
 
 ## 1. A working radar — full accounting, watchlist covered
 
