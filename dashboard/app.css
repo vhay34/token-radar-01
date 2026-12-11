@@ -157,6 +157,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
   .kpi-grid .cell{line-height:1.35}
   .stress{padding:4px 8px;margin-top:6px}
   .peer-sum,.peer-caveat{font-size:11px;line-height:1.35}
+  .ev-card{padding:4px 10px}.segbar{height:5px;margin-top:2px}
   .ev-card .val{font-size:19px}
   .fn-card.hero-main .l2 .kpi{font-size:22px}
 }
