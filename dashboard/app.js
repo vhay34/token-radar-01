@@ -289,7 +289,7 @@
       var wiNetHr = Math.round(m.net / BASE_HOURS);
       var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
       $('wi-out').innerHTML = '<span>' + state.wi.T.toFixed(1) + 'y Net <b>' + signed(m.net) + '</b> (' + signedHr(wiNetHr) +
-        ' net · $' + wiPreLaborHr + '/h pre-labor) · Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
+        ' net · $' + wiPreLaborHr + '/h pre-labor) · Gross ' + (m.g * 100).toFixed(1) +
         '%</span>' + verdictPill(m.badge);
     }
     $('wi-s').addEventListener('input', function () { state.wi.s = parseInt($('wi-s').value, 10) / 100; updateWi(); });
