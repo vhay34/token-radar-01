@@ -2,9 +2,10 @@
 // three screenshots the entry needs: board, detail view, filtered view.
 // Run from the repo root: node tools/shot.mjs
 //
-// v4.1: default view is By EV, so the first row is the EV leader (veda);
-// the dossier defaults to the top yield action (katana-dex). The watchlist
-// view's first row by EV is also veda (EV #1 overall).
+// v4.2: default view is By $25K Yield, so row 1 = hero card 1 (katana-dex)
+// and the dossier defaults to it. Detail shot pins By EV + veda (EV #1).
+// Filtered watchlist shot keeps default yield sort (first = reti-pooling)
+// with the dossier pinned to steakhouse-financial.
 // v3.3 fix: the filtered shot pins the dossier to a watchlist row
 // (#scope=watchlist&row=steakhouse). A bare #scope=watchlist deep link is
 // silently reset to All 200 on load: the init code selects the default
@@ -29,24 +30,24 @@ const shots = [
   {
     name: 'board.png',
     url: base,
-    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'veda' },
+    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'katana-dex' },
   },
   {
     name: 'detail.png',
-    url: `${base}#row=veda`,
+    url: `${base}#sort=ev&row=veda`,
     expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'veda' },
   },
   {
     name: 'filtered.png',
     url: `${base}#scope=watchlist&row=steakhouse-financial`,
-    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'veda' },
+    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'reti-pooling' },
   },
   {
     // v3.5 pixel gate: same board view at the narrower 1280x800 viewport.
     name: 'board-1280.png',
     url: base,
     viewport: { width: 1280, height: 800 },
-    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'veda' },
+    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'katana-dex' },
   },
 ];
 
@@ -102,12 +103,24 @@ try {
       const kpi = document.querySelector('#hero .fn-card .kpi');
       const hero = document.querySelector('#hero .split-line');
       const status = document.querySelector('.topbar');
-      const evCards = [...document.querySelectorAll('#evidence .ev-card')].map((el) => ({
+      const proofCols = [...document.querySelectorAll('#proof .col')].map((el) => ({
         h: Math.round(el.getBoundingClientRect().height),
-        clip: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+        clip: [...el.children].some((c) => c.scrollWidth > c.clientWidth + 1),
       }));
-      const action = document.querySelector('#action');
-      const actionClip = action ? action.scrollWidth > action.clientWidth + 1 || action.scrollHeight > action.clientHeight + 1 : null;
+      const heroEl = document.querySelector('#hero');
+      const heroClip = heroEl ? [...heroEl.querySelectorAll('.hero-title,.hero-sub')].some((c) => c.scrollWidth > c.clientWidth + 1) : null;
+      const thead = document.querySelector('.board-table thead');
+      const yTableStart = thead ? Math.round(thead.getBoundingClientRect().top) : null;
+      const headerH = status ? Math.round(status.getBoundingClientRect().height) : null;
+      const proofEl = document.querySelector('#proof');
+      const proofH = proofEl ? Math.round(proofEl.getBoundingClientRect().height) : null;
+      const kpiFonts = [...document.querySelectorAll('#hero .fn-card .kpi')].map((el) => getComputedStyle(el).fontSize);
+      const form = document.querySelector('#dossier .formnote');
+      const formulaVisible = form ? !form.closest('details') && form.getBoundingClientRect().height > 0 : false;
+      const heroCard1 = document.querySelector('#hero .fn-card');
+      const heroCard1Slug = heroCard1 ? heroCard1.getAttribute('data-slug') : null;
+      const tierText = document.body.innerText;
+      const sortYieldActive = document.querySelector('#sort-pills .pill[data-sort="yield"]')?.classList.contains('active') ?? null;
       const heroCardsClip = [...document.querySelectorAll('#hero .fn-card')].some((el) =>
         [...el.children].some((c) => c.scrollWidth > c.clientWidth + 1));
       const det = document.querySelector('#dossier details');
@@ -127,13 +140,33 @@ try {
         rowHeight: rows[0] ? Math.round(rows[0].getBoundingClientRect().height) : null,
         heroClipped: hero ? hero.scrollWidth > hero.clientWidth + 1 : null,
         statusClipped: status ? status.scrollWidth > status.clientWidth + 1 : null,
-        evCards, actionClip, heroCardsClip,
+        proofCols, heroClip, yTableStart, headerH, proofH, kpiFonts,
+        formulaVisible, heroCard1Slug, sortYieldActive,
+        hasCycleFarm: tierText.includes('CYCLE-FARM'),
+        hasSkipDiluted: tierText.includes('SKIP-DILUTED'),
+        hasStrict12m: tierText.includes('strict 12m 0/200'),
+        heroCardsClip,
         detailsOpen: det ? det.open : null,
         truncatedNames: names.filter((n) => n.truncated).map((n) => n.name),
         cellClips: [...new Set(cellClips)],
       };
     });
     console.log(`${s.name}: layout ${JSON.stringify(layout)}`);
+    // Hard pixel gate (R19): y_table <= 275 @1280, no proof/hero clipping,
+    // formula visible, tier labels + strict-12m verbatim, row1 = hero card 1
+    // on the default board shots.
+    const gate = [];
+    if (layout.docScrollW > layout.docClientW + 1) gate.push(`doc overflow ${layout.docScrollW}>${layout.docClientW}`);
+    if ((s.viewport?.width ?? 1440) <= 1280 && layout.yTableStart > 275) gate.push(`yTableStart ${layout.yTableStart} > 275`);
+    if (layout.proofCols.some((c) => c.clip)) gate.push('proof strip clip');
+    if (layout.heroClip) gate.push('hero head clip');
+    if (layout.heroCardsClip) gate.push('hero card clip');
+    if (!layout.formulaVisible) gate.push('inspector formula not visible');
+    if (!layout.hasCycleFarm || !layout.hasSkipDiluted) gate.push('tier labels missing');
+    if (!layout.hasStrict12m) gate.push('strict 12m 0/200 missing');
+    if (s.name.startsWith('board') && layout.heroCard1Slug !== s.expect.firstSlug) gate.push('row1 != hero card1');
+    if (layout.truncatedNames.length) gate.push(`truncated names ${layout.truncatedNames.join(',')}`);
+    if (gate.length) throw new Error(`${s.name}: pixel gate failed — ${gate.join('; ')}`);
     const out = join(root, 'screenshots', s.name);
     await page.screenshot({ path: out });
     const bytes = statSync(out).size;
