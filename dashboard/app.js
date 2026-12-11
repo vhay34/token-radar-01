@@ -1,10 +1,11 @@
-// Token Radar v4.0 dashboard: evidence-first cover, no network, no fetch.
-// Bands: top bar + tabs, 6 evidence cards, accounting/stepwise ribbon,
-// dual-leader hero (EV anchor + top-4 yield), sort/filter, board + dossier.
+// Token Radar v4.1 dashboard: decluttered evidence cover, no network.
+// Bands: 64px header + validation pills, 4 evidence cards, emerald action
+// panel (cycle-positive headline + EV-leader badge), top-4 yield cards,
+// sort/filter, 6-column board + inspector.
 // Board.json ranks By EV (if-launched x peer odds); default view By EV.
 // One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
 // 1-cycle net at ever-TGE odds minus 1yr 4.5% T-bill + 12h labor (not
-// annualized). Tiers: FARM (12M) / CONDITIONAL / MARGINAL / SKIP.
+// annualized). Tiers: FAST-12M / CYCLE+ / WATCH / SKIP.
 (function () {
   'use strict';
   var D = window.TOKEN_RADAR;
@@ -28,7 +29,7 @@
   function badgeLabel(v) { return v === 'SKIP · TVL' ? 'TVL DILUTED' : v; }
   function verdictPill(v) {
     var l = badgeLabel(v);
-    return '<span class="vd ' + l.replace(/\s+/g, '-').replace(/[()]/g, '') + '">' + l + '</span>';
+    return '<span class="vd ' + l.replace(/\s+/g, '-').replace(/[()+]/g, '') + '">' + l + '</span>';
   }
   var BASE_HOURS = 12, WAGE = 25;
   function netHr(net) { return Math.round(net / BASE_HOURS); }
@@ -50,7 +51,7 @@
     var g12 = p > 0 ? g * (row.p_12m / p) : 0;
     var net12 = dep * (g12 - 0.045) - 300;
     var net2 = dep * g - dep * (Math.pow(1.045, 2) - 1) - 600;
-    var tier = net12 > 0 ? 'FARM (12M)' : (net > 0 && net2 > 0) ? 'CONDITIONAL' : g > 0.045 ? 'MARGINAL' : 'SKIP';
+    var tier = net12 > 0 ? 'FAST-12M' : net > 0 ? 'CYCLE+' : g > 0.045 ? 'WATCH' : 'SKIP';
     var badge = tier === 'SKIP' && tvl >= 1e9 ? 'TVL DILUTED' : tier;
     return { tvl: tvl, v: v, ev: p * v, dep: dep, g: g, hr: hr, net: net, tier: tier, badge: badge };
   }
@@ -80,7 +81,7 @@
   }
   window.TOKEN_RADAR_DIAG = diag;
 
-  // ---- top bar, evidence cards, ribbon ----
+  // ---- top bar + evidence cards ----
   var cv = O.cv[0];
   var sizeStep = V.stepwise[1];
   $('snap').textContent = '2026-11-14 · 758 ≥$5M TVL · sealed';
@@ -90,7 +91,7 @@
     '<span class="badge">0 leak hits</span>';
   $('count-radar').textContent = '(' + D.rows.length + ')';
   $('count-live').textContent = '(' + D.live.length + ')';
-  $('scope-marginal').textContent = 'Marginal ' + A.farm.marginal;
+  $('scope-cycleplus').textContent = 'Cycle+ ' + A.farm.cycleplus;
   $('scope-skip').textContent = 'Skip ' + A.farm.skip;
 
   function evCard(lab, val, sub) {
@@ -100,39 +101,22 @@
   var segTotal = AC.board + AC.priced + AC.unpriced_record + AC.pretoken_excluded;
   function seg(n, color) { return '<span style="width:' + (n / segTotal * 100).toFixed(1) + '%;background:' + color + '"></span>'; }
   $('evidence').innerHTML =
-    evCard('OOS VALUATION MISS', '×' + sizeStep.med_miss.toFixed(2),
-      'LOGO median vs flat ×' + V.flat_med_miss.toFixed(2) + ' · ρ ' + sizeStep.rho.toFixed(2) + ' (N=' + V.n_fit + ')') +
-    evCard('RANGE HONESTY', Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '%',
-      'measured OOS in 50/80 conformal bands (N=' + V.n_fit + ')') +
-    evCard('TOKEN ODDS BRIER/AUC', cv.brier.toFixed(3) + '<span class="unit"> / </span>' + cv.auc.toFixed(3),
+    evCard('OOS VALUATION', '×' + sizeStep.med_miss.toFixed(2) + '<span class="unit"> miss</span>',
+      'LOGO median vs flat ×' + V.flat_med_miss.toFixed(2) + ' · ρ ' + sizeStep.rho.toFixed(2) + ' · bands ' +
+      Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '% in 50/80 (N=' + V.n_fit + ')') +
+    evCard('OOS ODDS', cv.brier.toFixed(3) + '<span class="unit"> Brier · </span>' + cv.auc.toFixed(3) + '<span class="unit"> AUC</span>',
       'base ' + O.null_brier.toFixed(3) + ' · BSS +' + (cv.bss * 100).toFixed(1) + '% · ECE ' + cv.ece5.toFixed(3) +
-      ' · placebo ' + O.placebo.auc_mean.toFixed(3)) +
-    evCard('TERMS SURVIVED', '1<span class="unit"> value · </span>6<span class="unit"> odds</span>',
-      'strict grouped-CV gate · 0 leak · placebo rejected') +
-    '<div class="ev-card"><div class="lab">758 PROTOCOL LEDGER</div><div class="val">758<span class="unit"> → </span>' +
-      AC.board + '<span class="unit"> board</span></div><div class="sub">' + AC.priced + ' priced · ' +
-      AC.unpriced_record + ' unpriced · ' + AC.pretoken_excluded + ' excl.</div><div class="segbar">' +
+      ' · placebo ' + O.placebo.auc_mean.toFixed(3) + ' (N=' + O.n_odds + ')') +
+    '<div class="ev-card"><div class="lab">758 ACCOUNTING</div><div class="val">758<span class="unit"> → </span>' +
+      AC.board + '<span class="unit"> board</span></div><div class="sub">' + AC.priced_fit + ' priced fit +' +
+      AC.priced_excluded + ' mcap≤0 · ' + AC.unpriced_record + ' unpriced · ' + AC.pretoken_excluded +
+      ' excluded · never ranked: ' + esc(AC.never_ranked_top[0].name) + ' ' + compact(AC.never_ranked_top[0].tvl_usd) +
+      '</div><div class="segbar">' +
       seg(AC.board, '#3fb950') + seg(AC.priced, '#58a6ff') + seg(AC.unpriced_record, '#d29922') +
       seg(AC.pretoken_excluded, '#8b949e') + '</div></div>' +
-    evCard('WORTH FARMING ($25K)', A.farm.farm12 + '<span class="unit"> 12M · </span>' + A.farm.conditional +
-      '<span class="unit"> cond · </span>' + A.farm.marginal,
-      'marginal · ' + A.farm.skip + ' skip · ' + A.farm.net_positive + ' net-positive ever-odds');
-
-  var never = AC.never_ranked_top.slice(0, 3).map(function (n) {
-    return esc(n.name) + ' ' + compact(n.tvl_usd);
-  }).join(' · ');
-  $('ribbon').innerHTML =
-    '<div class="side left"><b>Accounting:</b> 758 = <b>' + AC.board + ' ranked</b> (' +
-    (AC.watchlist + AC.early_sel) + ' + ' + AC.off_list + ' off-list) · <b>' + AC.priced_fit + ' priced</b> fit +' +
-    AC.priced_excluded + ' mcap≤0 · <b>' + AC.unpriced_record + ' unpriced</b> record · <b>' +
-    AC.pretoken_excluded + ' excluded</b> (' + AC.excluded_category + ' category, ' + AC.excluded_versioned + ' versioned)<br>' +
-    'Never ranked (set-aside categories): ' + never + '</div>' +
-    '<div class="side right"><b>Stepwise OOS:</b> value flat ×' + V.flat_med_miss.toFixed(2) +
-    ' → <span class="ok">+size ×' + sizeStep.med_miss.toFixed(2) + ' ✓</span> → category/growth/age/chains <span class="no">✗</span> (placebo ✗)<br>' +
-    'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
-    ' ✓</span> → <span class="ok">+7d ' + cv.auc.toFixed(3) + ' ✓</span> · bands P25–P75 ' +
-    V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× · <a href="#tab=audit" id="ribbon-audit">audit</a></div>';
-  $('ribbon-audit').addEventListener('click', function (e) { e.preventDefault(); showTab('audit'); });
+    evCard('CYCLE SCREEN ($25K)', A.farm.cycleplus + '<span class="unit"> cycle+ · </span>' + A.farm.fast12 + '<span class="unit"> fast-12m</span>',
+      A.farm.watch + ' watch · ' + A.farm.skip + ' skip · strict 12m max gross ' +
+      (A.farm.stress_max_g * 100).toFixed(2) + '% &lt; 5.70% floor · challengers rejected in audit');
 
   // ---- tabs ----
   var tabs = document.querySelectorAll('nav .tab');
@@ -146,7 +130,7 @@
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
 
-  // ---- dual-leader hero: EV anchor + top-4 yield ----
+  // ---- action panel + top-4 yield cards ----
   var evLeader = D.rows[0];
   var yieldTop = D.rows.filter(function (r) { return r.econ.netUsd > 0; })
     .sort(function (a, b) { return b.econ.netUsd - a.econ.netUsd || b.econ.yDrop - a.econ.yDrop || b.ev_usd - a.ev_usd; })
@@ -156,27 +140,26 @@
     .map(function (r, i) { return [r.slug, i + 1]; }));
   var topAction = yieldTop[0];
   function k1(n) { return '$' + (n / 1000).toFixed(1) + 'K'; }
-  var heroHead = '';
   if (topAction) {
     var dep0 = topAction.econ.deployUsd;
     var tbill = Math.max(0, 25000 - dep0);
-    heroHead = '<div class="hero-head"><h2>EV Leader vs $25K Yield</h2><span class="split-line">' +
-      'Capital-aware split: <b>' + esc(evLeader.name) + '</b> leads EV (CI [' + evLeader.rank_lo + '–' + evLeader.rank_hi +
-      ']) but is ' + badgeLabel(evLeader.display_verdict) + ' at $25K — deploy <b>' + k1(dep0) + '</b> to <b>' +
-      esc(topAction.name) + '</b> (' + signed(topAction.econ.netUsd) + ' cycle)' +
-      (tbill > 0 ? ' + <b>' + k1(tbill) + '</b> T-bills (0.25% TVL cap)' : '') +
-      ' · ' + A.farm.farm12 + '/' + D.rows.length + ' pass strict 12m</span></div>';
+    var td = diag(topAction);
+    $('action').innerHTML =
+      '<div class="act-main"><span class="act-kicker">' + A.farm.cycleplus + ' cycle-positive plays</span>' +
+      '<span class="act-head">Deploy <b>' + k1(dep0) + '</b> to <b>' + esc(topAction.name) + '</b> (' +
+      signed(topAction.econ.netUsd) + ' cycle · BE ≤' + (td.tbe ? td.tbe.toFixed(1) : '—') + 'y)' +
+      (tbill > 0 ? ' + <b>' + k1(tbill) + '</b> T-bills (0.25% TVL cap)' : '') + '</span>' +
+      '<span class="act-sub">strict 12m ' + A.farm.fast12 + '/' + D.rows.length + ' pass · 12m stress ' +
+      signedUsd(td.net12) + ' · not annualized</span></div>' +
+      '<div class="ev-badge" data-slug="' + esc(evLeader.slug) + '"><span class="tag">EV LEADER</span> <b>' +
+      esc(evLeader.name) + '</b> ' + compact(evLeader.ev_usd) + ' EV · CI [' + evLeader.rank_lo + '–' +
+      evLeader.rank_hi + '] · ' + badgeLabel(evLeader.display_verdict) + ' at $25K</div>';
+    document.querySelector('#action .ev-badge').addEventListener('click', function () { select(evLeader.slug); });
   }
-  var anchorCard = '<div class="fn-card anchor" data-slug="' + esc(evLeader.slug) + '">' +
-    '<div class="l1">#1 EV ' + esc(evLeader.name) + ' <span class="tag">EV LEADER</span></div>' +
-    '<div class="l2"><span class="kpi">' + compact(evLeader.ev_usd) + '</span><span class="netlab"> EV · CI [' +
-    evLeader.rank_lo + '–' + evLeader.rank_hi + ']</span></div>' +
-    '<div class="l3">TVL ' + compact(evLeader.tvl_usd) + ' · odds ' + (evLeader.p_12m * 100).toFixed(0) + '%/' +
-    (evLeader.peer_odds * 100).toFixed(0) + '% · net ' + signed(evLeader.econ.netUsd) + '</div></div>';
-  $('hero').innerHTML = heroHead + '<div class="hero-cards">' + anchorCard +
+  $('hero').innerHTML = '<div class="hero-cards">' +
     yieldTop.map(function (r, i) {
       var rd = diag(r);
-      return '<div class="fn-card" data-slug="' + esc(r.slug) + '"><div class="l1">#' + (i + 1) + ' YIELD ' + esc(r.name) +
+      return '<div class="fn-card' + (i === 0 ? ' top' : '') + '" data-slug="' + esc(r.slug) + '"><div class="l1">#' + (i + 1) + ' YIELD ' + esc(r.name) +
         (i === 0 ? ' <span class="tag">TOP ACTION</span>' : '') + '</div>' +
         '<div class="l2"><span class="kpi">' + signed(r.econ.netUsd) + '</span> <span class="hr">· ' +
         signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net · ' + (r.p_12m * 100).toFixed(0) +
@@ -198,7 +181,8 @@
   function filtered() {
     var q = state.q.toLowerCase();
     var rows = D.rows.filter(function (r) {
-      if (state.scope === 'marginal' && r.econ.verdict !== 'MARGINAL') return false;
+      if (state.scope === 'cycleplus' && r.econ.verdict !== 'CYCLE+') return false;
+      if (state.scope === 'watch' && r.econ.verdict !== 'WATCH') return false;
       if (state.scope === 'skip' && r.econ.verdict !== 'SKIP') return false;
       if (state.scope === 'watchlist' && r.tier !== 'WATCHLIST') return false;
       if (state.scope === 'offlist' && r.tier !== 'OFF-LIST') return false;
@@ -226,7 +210,7 @@
     var rows = filtered();
     $('rows').innerHTML = rows.map(function (r) {
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
-        '<td class="rr">#' + r.rank + ' [' + r.rank_lo + '–' + r.rank_hi + ']</td>' +
+        '<td class="rr">#' + r.rank + ' [' + r.rank_lo + '–' + r.rank_hi + ']<br>yield #' + yieldRank.get(r.slug) + '</td>' +
         '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.tier) + ' · ' + esc(r.slug) +
         '"><span class="pname">' + esc(r.name) + '</span><br><span class="catline">' + esc(r.category) + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + '<br><span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'down' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
@@ -234,10 +218,9 @@
         (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</td>' +
         '<td class="num"><b>' + compact(r.ev_usd) + '</b> <span class="rr">' + compact(r.ev_usd * V.loo_band.p25) +
         '–' + compact(r.ev_usd * V.loo_band.p75) + '</span>' + rangeBar(r) + '</td>' +
-        '<td class="num netcell ' + (r.econ.netUsd > 0 ? 'pos' : 'neg') + '">' + signed(r.econ.netUsd) + '</td>' +
-        '<td class="num rr">#' + yieldRank.get(r.slug) + '</td>' +
-        '<td>' + verdictPill(r.display_verdict) + '</td></tr>';
-    }).join('') || '<tr><td colspan="8">No protocols match these filters.</td></tr>';
+        '<td class="num"><span class="netcell ' + (r.econ.netUsd > 0 ? 'pos' : 'neg') + '">' + signed(r.econ.netUsd) +
+        '</span> ' + verdictPill(r.display_verdict) + '</td></tr>';
+    }).join('') || '<tr><td colspan="6">No protocols match these filters.</td></tr>';
     document.querySelectorAll('#rows tr[data-slug]').forEach(function (tr) {
       tr.addEventListener('click', function () { select(tr.getAttribute('data-slug')); });
     });
@@ -260,6 +243,8 @@
       ' · Yield #' + yieldRank.get(row.slug) + '</span>' + verdictPill(row.display_verdict) + '</div>' +
       '<p class="meta">' + esc(row.slug) + ' · ' + esc(row.category) + ' · TVL ' + compact(row.tvl_usd) +
       ' (7d ' + pct(row.change_7d) + ') · age ' + ageFmt(row.age_days) + ' · chains: ' + esc(chainTxt) + '</p>' +
+      '<p class="hero-net">' + signed(e.netUsd) + ' <span>1-cycle net · ' + signedHr(netHr(e.netUsd)) +
+      ' net · deploy ' + compact(e.deployUsd) + '</span></p>' +
       '<h3>1-cycle economics ($25K · not annualized)</h3><div class="kpi-grid">' +
       '<span class="cell"><span class="lab">Ever-TGE cohort</span><span class="v" title="calibrated ' + (row.peer_odds * 100).toFixed(1) + '%">' + (row.peer_odds * 100).toFixed(0) + '%</span></span>' +
       '<span class="cell"><span class="lab">12m heuristic</span><span class="v" title="uncalibrated ' + (row.p_12m * 100).toFixed(1) + '%">' + (row.p_12m * 100).toFixed(0) + '%</span></span>' +
@@ -268,16 +253,17 @@
       '<span class="cell"><span class="lab">1-cycle net (1yr)</span><span class="v">' + signed(e.netUsd) + ' (' + signedHr(netHr(e.netUsd)) + ')</span></span>' +
       '<span class="cell"><span class="lab">Pre-labor/BE</span><span class="v">$' + Math.round(e.usdPerHr) + '/h · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(1) + 'y') + '</span></span></div>' +
       '<p class="stress"><span>Stress: 2yr ' + signedUsd(dg.net2) + ' · 12m ' + signedUsd(dg.net12) +
-      ' · 10% drop ' + signedUsd(dg.nets10) + '</span><span class="pass">' + A.farm.farm12 + '/' + D.rows.length + ' pass 12m</span></p>' +
+      ' · 10% drop ' + signedUsd(dg.nets10) + '</span><span class="pass">' + A.farm.fast12 + '/' + D.rows.length + ' pass 12m</span></p>' +
       '<h3>Peer calibration &amp; uncertainty (' + esc(row.category) + ' N=' + liveCatN + ')</h3>' +
       '<p class="peer-sum"><b>Nearest ' + row.live_peers.length + ' peers (' + peerNames + '):</b> actual/est ' +
       Math.min.apply(null, ratios).toFixed(2) + '×–' + Math.max.apply(null, ratios).toFixed(2) + '× · LOGO band P25–P75 ' +
       V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×</p>' +
       '<p class="peer-caveat">Screen score, not a point forecast: ever-odds lack a launch clock (older protocols carry delay risk); rank CI [' +
       row.rank_lo + '–' + row.rank_hi + '] is wide by design.</p>' +
-      '<h3>EV conformal range</h3><p class="peer-sum">P25–P75 <b>' + compact(row.ev_usd * V.loo_band.p25) + '–' +
-      compact(row.ev_usd * V.loo_band.p75) + '</b> · P10–P90 ' + compact(row.ev_usd * V.loo_band.p10) + '–' +
-      compact(row.ev_usd * V.loo_band.p90) + ' around EV ' + compact(row.ev_usd) + '</p>' + rangeBar(row) +
+      '<ul class="conf"><li>EV P25–P75 <b>' + compact(row.ev_usd * V.loo_band.p25) + '–' +
+      compact(row.ev_usd * V.loo_band.p75) + '</b> around ' + compact(row.ev_usd) + '</li>' +
+      '<li>P10–P90 ' + compact(row.ev_usd * V.loo_band.p10) + '–' + compact(row.ev_usd * V.loo_band.p90) +
+      ' · bands measured ' + Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '% OOS</li></ul>' + rangeBar(row) +
       (row.verdict_reason ? '<p class="peer-caveat">' + esc(row.verdict_reason) + '</p>' : '') +
       '<details><summary>Show peer details (' + row.live_peers.length + '), formula &amp; value basis (' +
       compact(row.if_launched_usd) + ' size-only)</summary>' +
@@ -434,11 +420,11 @@
       return '<tr><td>Q' + q.quintile + '</td><td class="num">' + q.mean_pred.toFixed(3) + '</td><td class="num">' +
         q.empirical_rate.toFixed(3) + '</td><td class="num">' + q.n + '</td></tr>';
     }).join('') + '</tbody></table>' +
-    '<h2>Farm verdicts (Option 1 tiers)</h2><table class="audit-table"><thead><tr><th>Verdict</th><th>Rows</th><th>Meaning</th></tr></thead><tbody>' +
-    '<tr><td>' + verdictPill('FARM (12M)') + '</td><td class="num">' + A.farm.farm12 + '</td><td>12m-odds stress net &gt; $0. Max 12m gross on the board is ' + (A.farm.stress_max_g * 100).toFixed(2) + '% vs the 5.70% minimum break-even at a full $25k ticket — honestly empty.</td></tr>' +
-    '<tr><td>' + verdictPill('CONDITIONAL') + '</td><td class="num">' + A.farm.conditional + '</td><td>Ever-odds net &gt; $0 and survives a 2-year carry (compounded T-bill + $600 labor).</td></tr>' +
-    '<tr><td>' + verdictPill('MARGINAL') + '</td><td class="num">' + A.farm.marginal + '</td><td>Gross beats the 4.5% T-bill; ' + A.farm.net_positive + ' of the board are net-positive at ever odds but fail the strict 12m/2yr checks. Yield-ranked, horizon-disclosed.</td></tr>' +
-    '<tr><td>' + verdictPill('SKIP') + '</td><td class="num">' + (A.farm.skip - A.farm.skip_tvl) + '</td><td>Gross ≤ 4.5% — fails the T-bill hurdle on capital alone. Watch, don’t farm.</td></tr>' +
+    '<h2>Farm tiers (v4.1)</h2><table class="audit-table"><thead><tr><th>Tier</th><th>Rows</th><th>Meaning</th></tr></thead><tbody>' +
+    '<tr><td>' + verdictPill('FAST-12M') + '</td><td class="num">' + A.farm.fast12 + '</td><td>12m-odds stress net &gt; $0. Max 12m gross is ' + (A.farm.stress_max_g * 100).toFixed(2) + '% vs the 5.70% minimum break-even at a full $25k ticket — honestly empty.</td></tr>' +
+    '<tr><td>' + verdictPill('CYCLE+') + '</td><td class="num">' + A.farm.cycleplus + '</td><td>1-cycle ever-odds net &gt; $0 after T-bill + labour. Cycle-positive plays, horizon-disclosed with breakeven clocks and 12m stress.</td></tr>' +
+    '<tr><td>' + verdictPill('WATCH') + '</td><td class="num">' + A.farm.watch + '</td><td>Gross beats the 4.5% T-bill but net does not clear 12h labour at a capped ticket.</td></tr>' +
+    '<tr><td>' + verdictPill('SKIP') + '</td><td class="num">' + (A.farm.skip - A.farm.skip_tvl) + '</td><td>Gross ≤ 4.5% — fails the T-bill hurdle on capital alone.</td></tr>' +
     '<tr><td>' + verdictPill('SKIP · TVL') + '</td><td class="num">' + A.farm.skip_tvl + '</td><td>Display variant of SKIP at TVL ≥ $1B: dilution alone blocks the farm. Counts as SKIP (' + A.farm.skip + ' total).</td></tr>' +
     '</tbody></table>' +
     '<h2>Fit details</h2><dl class="fit">' +
@@ -455,7 +441,7 @@
   // ---- deep links + first render (dossier defaults to top yield action) ----
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('tab')) showTab(h.get('tab'));
-  if (h.get('scope') && ['all', 'marginal', 'skip', 'watchlist', 'offlist', 'early'].indexOf(h.get('scope')) >= 0) setScope(h.get('scope'));
+  if (h.get('scope') && ['all', 'cycleplus', 'watch', 'skip', 'watchlist', 'offlist', 'early'].indexOf(h.get('scope')) >= 0) setScope(h.get('scope'));
   if (h.get('sort') && ['ev', 'yield', 'size'].indexOf(h.get('sort')) >= 0) setSort(h.get('sort'));
   if (h.get('cat')) { state.cat = h.get('cat'); $('cat').value = state.cat; }
   if (h.get('chain')) { state.chain = h.get('chain'); $('chain').value = state.chain; }
