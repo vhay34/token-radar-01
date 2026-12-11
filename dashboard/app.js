@@ -192,8 +192,8 @@
       '<div class="l3">Stress: 2yr ' + approx(d0.net2) + ' · 12m ' + approx(d0.net12) +
       ' · 10% drop ' + approx(d0.nets10) + ' · EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
       compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
-      ' · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
-      ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div>' +
+      ' · EV leader ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
+      ' (' + badgeLabel(evLeader.display_verdict) + ')</div>' +
       '<div class="l4">' + farmPlanLine(r0) + '</div></div>';
   }
   var runners = '<div class="runners">' + yieldTop.slice(1, 4).map(function (r, i) {
