@@ -1,6 +1,18 @@
 // Renders the built dashboard (out/dashboard) in headless Chromium and takes the
 // three screenshots the entry needs: board, detail view, filtered view.
 // Run from the repo root: node tools/shot.mjs
+//
+// v3.3 fix: the filtered shot pins the dossier to a watchlist row
+// (#scope=watchlist&row=steakhouse). A bare #scope=watchlist deep link is
+// silently reset to All 200 on load: the init code selects the default
+// dossier (farmTop[0] = Byreal, an EARLY row), and select()'s visibility
+// guard (app.js: "make sure the row is visible in the current pool filter")
+// calls setScope('all') when the selected row is outside the active filter.
+// In v3.2 the default dossier was Steakhouse (WATCHLIST), so the guard never
+// fired; v3.3 changed the default dossier to Byreal, which broke the shot.
+// The dashboard behaves as designed — the shot's deep link was incomplete.
+// Each shot is verified BEFORE capture (active pill, row count, dossier);
+// a mismatch fails the run loudly instead of silently capturing the wrong view.
 import { chromium } from 'playwright';
 import { mkdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,25 +23,62 @@ const base = `file://${join(root, 'out', 'dashboard', 'index.html')}`;
 mkdirSync(join(root, 'screenshots'), { recursive: true });
 
 const shots = [
-  { name: 'board.png', url: base },
-  { name: 'detail.png', url: `${base}#row=veda` },
-  { name: 'filtered.png', url: `${base}#scope=watchlist` },
+  {
+    name: 'board.png',
+    url: base,
+    expect: { scope: 'all', rows: 200, dossier: 'Byreal', firstSlug: 'sentora' },
+  },
+  {
+    name: 'detail.png',
+    url: `${base}#row=veda`,
+    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'sentora' },
+  },
+  {
+    name: 'filtered.png',
+    url: `${base}#scope=watchlist&row=steakhouse`,
+    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'steakhouse' },
+  },
 ];
 
 const browser = await chromium.launch();
-for (const s of shots) {
-  // A fresh page per shot: same-document hash navigation does not reload, so a
-  // reused page would render the first view three times.
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(s.url, { waitUntil: 'load' });
-  await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000 });
-  await page.waitForTimeout(600);
-  const out = join(root, 'screenshots', s.name);
-  await page.screenshot({ path: out });
-  const bytes = statSync(out).size;
-  console.log(`${s.name}: ${bytes} bytes ${bytes <= 524288 ? 'OK' : 'TOO BIG'}`);
-  if (bytes > 524288) process.exitCode = 1;
-  await page.close();
+try {
+  for (const s of shots) {
+    // A fresh page per shot: same-document hash navigation does not reload, so a
+    // reused page would render the first view three times.
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(s.url, { waitUntil: 'load' });
+    await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000 });
+    await page.waitForTimeout(600);
+    // Loud pre-capture verification: never silently capture the wrong view.
+    const check = await page.evaluate((exp) => {
+      const pill = document.querySelector(`#scope-pills .pill[data-scope="${exp.scope}"]`);
+      const rows = document.querySelectorAll('#rows tr[data-slug]');
+      const first = rows[0] ? rows[0].getAttribute('data-slug') : null;
+      const h2 = document.querySelector('#dossier h2');
+      return {
+        pillActive: pill ? pill.classList.contains('active') : false,
+        rowCount: rows.length,
+        firstSlug: first,
+        dossier: h2 ? h2.textContent : '',
+      };
+    }, s.expect);
+    const bad = [];
+    if (!check.pillActive) bad.push(`scope pill "${s.expect.scope}" not active`);
+    if (check.rowCount !== s.expect.rows) bad.push(`row count ${check.rowCount} != ${s.expect.rows}`);
+    if (check.firstSlug !== s.expect.firstSlug) bad.push(`first row "${check.firstSlug}" != "${s.expect.firstSlug}"`);
+    if (!check.dossier.includes(s.expect.dossier)) bad.push(`dossier "${check.dossier}" does not contain "${s.expect.dossier}"`);
+    if (bad.length > 0) {
+      throw new Error(`${s.name}: pre-capture check failed — ${bad.join('; ')}`);
+    }
+    console.log(`${s.name}: verified scope=${s.expect.scope} rows=${check.rowCount} first=${check.firstSlug} dossier="${check.dossier.trim()}"`);
+    const out = join(root, 'screenshots', s.name);
+    await page.screenshot({ path: out });
+    const bytes = statSync(out).size;
+    console.log(`${s.name}: ${bytes} bytes ${bytes <= 524288 ? 'OK' : 'TOO BIG'}`);
+    if (bytes > 524288) process.exitCode = 1;
+    await page.close();
+  }
+} finally {
+  await browser.close();
 }
-await browser.close();
 console.log('done');
