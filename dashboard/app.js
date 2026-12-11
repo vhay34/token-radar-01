@@ -179,10 +179,10 @@
       return '<div class="fn-card" data-slug="' + esc(r.slug) + '"><div class="l1">#' + (i + 1) + ' YIELD ' + esc(r.name) +
         (i === 0 ? ' <span class="tag">TOP ACTION</span>' : '') + '</div>' +
         '<div class="l2"><span class="kpi">' + signed(r.econ.netUsd) + '</span> <span class="hr">· ' +
-        signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net</span></div>' +
+        signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net · ' + (r.p_12m * 100).toFixed(0) +
+        '%/' + (r.peer_odds * 100).toFixed(0) + '%</span></div>' +
         '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + (rd.tbe ? rd.tbe.toFixed(1) : '—') +
-        'y · ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '% · ' +
-        badgeLabel(r.display_verdict) + '</div></div>';
+        'y · ' + badgeLabel(r.display_verdict) + '</div></div>';
     }).join('') + '</div>';
   document.querySelectorAll('#hero .fn-card').forEach(function (c) {
     c.addEventListener('click', function () { select(c.getAttribute('data-slug')); });

@@ -143,6 +143,11 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
   .fn-card{height:86px}.toolbar{height:36px}
   .split{grid-template-columns:minmax(0,1fr) 444px;height:calc(100vh - 360px)}
   .ribbon .side{font-size:10.5px;line-height:1.35}
+  .dossier{padding:10px 14px}
+  .dossier h3{margin:6px 0 3px}
+  .kpi-grid .cell{line-height:1.35}
+  .stress{padding:4px 8px;margin-top:6px}
+  .peer-sum,.peer-caveat{font-size:11px;line-height:1.35}
   .ev-card .val{font-size:15px}
 }
 @media (max-width:1100px){.valid{grid-template-columns:1fr}}
