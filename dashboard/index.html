@@ -34,7 +34,7 @@
     <div class="tools-r">
       <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
       <select id="scope-sel" aria-label="Scope">
-        <option value="all">All scopes 200</option>
+        <option value="all">All scopes</option>
         <option value="watchlist">Watchlist 40</option>
         <option value="offlist">Off-List 18</option>
       </select>
@@ -46,7 +46,7 @@
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
         <colgroup><col style="width:13%"><col style="width:24%"><col style="width:11%"><col style="width:10%"><col style="width:23%"><col style="width:19%"></colgroup>
-        <thead><tr><th>Yield / EV Rank (CI)</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / cross-sectional peer-tokened share at current age (not a future ever-TGE probability)">Odds</th><th class="num" title="Implied EV with conformal P25-P75 interval (log scale); P10-P90 in inspector">Implied EV (P25–P75)</th><th class="num" title="1-cycle expected net at cross-sectional peer-tokened odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">1-Cycle Net + Tier</th></tr></thead>
+        <thead><tr><th>Yield/EV (CI)</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / cross-sectional peer-tokened share at current age (not a future ever-TGE probability)">Odds</th><th class="num" title="Implied EV with conformal P25-P75 interval (log scale); P10-P90 in inspector">Implied EV (P25–P75)</th><th class="num" title="1-cycle expected net at cross-sectional peer-tokened odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">1-Cycle Net + Tier</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <p class="hint">Default By $25K Yield (row 1 = hero card 1); board.json ranks By EV (if-launched × peer-tokened share). Tiers: CYCLE-FARM = 1-cycle net &gt; $0 at cross-sectional peer-tokened odds; WATCH = gross beats the 4.5% T-bill, net does not clear labour; SKIP-DILUTED = gross ≤ T-bill. Strict 12m: 0/200 pass. Deploy min($25k, 0.25% TVL), 20% drop share; cycle nets are not annualized.</p>

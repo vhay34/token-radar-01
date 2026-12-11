@@ -138,7 +138,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
   .seg .pill{padding:3px 7px;font-size:12px}
   .toolbar input{width:118px}
   #scope-sel{width:100px}#cat{width:108px}#chain{width:92px}
-  .rr{font-size:10px}
+  .rr{font-size:9.5px}
   .hero{padding:7px 12px 8px}.hero-title{font-size:15px}.hero-sub{font-size:11px}
   .hero-cards{margin-top:6px}.fn-card{height:70px;padding:7px 12px}
   .fn-card.sel{padding:6px 11px}
