@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token protocols ranked by expected value</title>
+<title>Token Radar: pre-token protocols by if-launched value</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -11,9 +11,9 @@
 <header class="mast">
   <div>
     <h1>Token Radar</h1>
-    <p class="sub">Which pre-token protocol is worth farming next — and what to do about it.</p>
+    <p class="sub">Which pre-token protocol is worth farming next — and what to do.</p>
   </div>
-  <p class="method">Model <strong>radar-3.1-ev-clean</strong>: rows ranked by expected value — if-launched implied market cap from a sublinear TVL power law fitted on 128 live-token peers, shrunk category deltas, bounded 7-day and age modifiers — times peer token odds from a 5-feature logistic model. Board 200 = 40 watchlist + 18 off-list above the $50M floor + 142 early. Every number below comes from the sealed 14 Nov 2026 snapshot; no protocol name is special-cased.</p>
+  <p class="method">Model <strong>radar-3.2-dual-track</strong>: View 1 ranks rows by if-launched implied market cap (Market Size) — a sublinear TVL power law fitted on 128 live-token peers, shrunk category deltas, bounded 7-day and age modifiers. Expected value (implied × peer token odds, 5-feature logistic) is a column and a second view: View 2 “Best Farmable Now” resorts the same rows by farm net yield. Why size first? This reverses the v3.1 EV-primary ranking (which matched all 10 top-10 entries); the reversal is a hypothesis from one noisy data point — v3.1 0.865 vs v1 0.893, intervals overlapping — not proof EV ranking loses. Board 200 = 40 watchlist + 18 off-list above the $50M floor + 142 early. Every number below comes from the sealed 14 Nov 2026 snapshot; no name special-cased.</p>
 </header>
 <nav class="tabs" role="tablist" aria-label="Views">
   <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Pre-Token Radar <span id="count-radar"></span></button>
@@ -24,22 +24,27 @@
   <div class="kpis" id="kpis" aria-label="Headline evidence"></div>
   <div class="banner" id="banner"></div>
   <div class="acct" id="accounting" aria-label="Snapshot accounting"></div>
-  <div class="valid" id="validation" aria-label="Validation tables"></div>
+  <div class="farmnow" id="farmnow" aria-label="Where to deploy $25k today"></div>
   <div class="toolbar" role="search">
+    <div class="pills" id="view-toggle" role="group" aria-label="Board view">
+      <button data-view="v1" class="pill active">View 1: Market Size</button>
+      <button data-view="v2" class="pill">View 2: Best Farmable Now</button>
+    </div>
     <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
     <div class="pills" id="scope-pills">
-      <button data-scope="all" class="pill active">All 200</button>
+      <button data-scope="all" class="pill active">All 182</button>
       <button data-scope="watchlist" class="pill">Watchlist 40</button>
-      <button data-scope="offlist" class="pill">Off-List Alpha</button>
       <button data-scope="early" class="pill">Early</button>
       <button data-scope="farmnow" class="pill">FARM NOW</button>
       <button data-scope="marginal" class="pill">MARGINAL</button>
       <button data-scope="skip" class="pill">SKIP</button>
+      <button data-scope="crowded" class="pill">CROWDED</button>
     </div>
     <select id="cat" aria-label="Category"><option value="">All categories</option></select>
     <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
     <select id="sort" aria-label="Sort by">
-      <option value="ev">Sort: expected value (rank)</option>
+      <option value="rank">Sort: market size (rank)</option>
+      <option value="ev">Sort: expected value</option>
       <option value="iflaunched">Sort: if-launched value</option>
       <option value="odds">Sort: peer token odds</option>
       <option value="p12m">Sort: 12-month hazard</option>
@@ -52,6 +57,10 @@
     </select>
   </div>
   <div class="cmp-tray hidden" id="cmp-tray" aria-label="Compare"></div>
+  <div class="tabs" id="board-tabs" role="tablist" aria-label="Board sections">
+    <button class="tab active" data-board="main" role="tab" aria-selected="true">Main Board <span id="count-main"></span></button>
+    <button class="tab" data-board="offlist" role="tab" aria-selected="false">Off-List Alpha <span id="count-offlist"></span></button>
+  </div>
   <div class="split">
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
@@ -59,13 +68,17 @@
         <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>TVL / 7d</th><th>If-Launch</th><th>Odds</th><th>12m</th><th>EV</th><th>Rank CI</th><th>Drop</th><th>$/hr</th><th>Farm Tier</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Use ↑ / ↓ to step through rows. Click a row for its dossier. Sorting is a lens — the rank numbers never change. Ranks are expected value: if-launched value × peer token odds.</p>
+      <p class="hint">Ranks are market size (if-launched value). View 2 resorts the same rows by farm net yield. Off-list rows live in their own tab; the Main Board is watchlist + early only.</p>
     </div>
     <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
   </div>
+  <section class="methodology" aria-label="Methodology and verification">
+    <h2>Methodology &amp; Verification</h2>
+    <div class="valid" id="validation" aria-label="Validation tables"></div>
+  </section>
 </section>
 <section id="view-live" class="view hidden">
-  <p class="note">Live-token protocols are the market's own values, never a model's. The fit used the 128 with a positive market cap; the 16 with market cap at or below zero are listed as excluded, because a log fit cannot use them.</p>
+  <p class="note">Live-token protocols are the market's own values, never a model's. The fit used the 128 with a positive market cap; the 16 at or below zero are listed as excluded — a log fit cannot use them.</p>
   <table class="live-table">
     <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>7d</th><th>Model implied</th><th>Miss</th><th>In fit</th></tr></thead>
     <tbody id="live-rows"></tbody>
@@ -73,7 +86,7 @@
 </section>
 <section id="view-audit" class="view hidden">
   <h2>Model Audit</h2>
-  <p class="note">Leave-one-out error on the 128 live-token peers with a positive market cap. Live DeFi market-cap/TVL spans more than two orders of magnitude, so any TVL-based estimate is order-of-magnitude: the table shows which model is least wrong, not a precise price.</p>
+  <p class="note">Leave-one-out error on the 128 live-token peers with a positive market cap. Live DeFi mcap/TVL spans &gt;100×, so any TVL-based estimate is order-of-magnitude: the table shows which model is least wrong, not a precise price.</p>
   <table class="audit-table">
     <thead><tr><th>Model</th><th>Leave-one-out median error</th><th>Median factor error</th></tr></thead>
     <tbody id="audit-rows"></tbody>
@@ -81,13 +94,13 @@
   <dl class="fit" id="fit-list"></dl>
   <p class="note" id="excluded-note"></p>
   <h2>Value model — 5-fold cross-validation</h2>
-  <p class="note">Category-stratified 5-fold CV on the 128 fit peers. Each fold refits the model and the starter on its own 4/5 before predicting the held-out 1/5.</p>
+  <p class="note">Category-stratified 5-fold CV on the 128 fit peers; each fold refits model + starter on its own 4/5, then predicts the held-out 1/5.</p>
   <table class="audit-table">
     <thead><tr><th>Fold</th><th>This model — median error</th><th>Starter — median error</th></tr></thead>
     <tbody id="cv5-rows"></tbody>
   </table>
   <h2>Peer odds — stepwise 5-fold cross-validation</h2>
-  <p class="note">L2 logistic regression on all 758 snapshot rows (any token record = 1). Each row adds one feature; the placebo permutes 7-day growth across protocols. 7-day growth is kept as a regime correction — its coefficient is negative (−0.28): a hot week lowers token odds, it is not a momentum signal.</p>
+  <p class="note">L2 logistic on all 758 rows (any token record = 1). Each row adds one feature; the placebo permutes 7-day growth. 7d is kept as a regime correction (coefficient −0.28): a hot week lowers token odds, not a momentum signal.</p>
   <table class="audit-table">
     <thead><tr><th>Features</th><th>AUC</th><th>Brier</th><th>Brier skill vs null</th><th>ECE5</th></tr></thead>
     <tbody id="odds-rows"></tbody>
@@ -104,7 +117,7 @@
     <tbody id="verdict-rows"></tbody>
   </table>
   <h2>Leakage &amp; discipline audit</h2>
-  <p class="note">Six signals were tested and barred, because they leak the answer instead of predicting it. The odds model is reported with its honest ceiling (AUC 0.74) and its failures, not just its wins.</p>
+  <p class="note">Six signals were tested and barred — they leak the answer instead of predicting it. The odds model is reported with its honest ceiling (AUC 0.74) and its failures, not just its wins.</p>
   <dl class="fit" id="leak-list"></dl>
   <p class="note" id="wf-note"></p>
 </section>

@@ -1,11 +1,19 @@
-// Token Radar v3.1 — "radar-3.1-ev-clean" (locked by Gemini R6, 2026-12-11, Neon Tinggi).
+// Token Radar v3.2 — "radar-3.2-dual-track" (locked by Gemini R7, verified V1-V7,
+// 2026-12-11, Neon Tinggi).
 //
-// Ranking: EV = if-launched implied value x peer token odds (p_token).
+// Ranking (DUAL-TRACK, reversal of the R5 EV-primary decision — see note below):
+//   View 1 (primary, board.json order): If-Launched Implied Value desc.
 //   implied = exp(alpha + beta * ln TVL) * exp(clamp(delta_cat_EB, +-0.45)) * M7d * Mage
-//   alpha = 6.9646, beta = 0.5223 (full-128 OLS fit; D7 CleanComps REJECTED:
-//   N=91 clean comps, LOO 85.43%, 5-fold 2/5 — full-128 wins, use full-128).
-//   M7d = 1 + 0.12 * clamp((clip(change_7d, -20, +20) - median_live_7d) / 30, -1, 1)
-//   Mage = 1 + 0.10 * clamp((ln(1+age) - ln(1+median_age)) / ln(1+median_age), -1, 1)
+//   alpha = 6.9646, beta = 0.5223 (full-128 OLS fit; D7 CleanComps REJECTED).
+//   View 2 ("Best Farmable Now") is a client-side resort by farm net yield —
+//   it does not change board.json. EV = implied x p_token is a secondary
+//   column, never the ranking key.
+//   REVERSAL NOTE (honest): R5 chose EV ranking because 10/10 top-10 entries
+//   rank by EV. R7 reverses that to if-launched on optics (mega-caps back on
+//   top) after ONE data point — v3.1 (0.865) scored below v1 (0.893), a gap
+//   inside noise (intervals overlap fully). The reversal is a hypothesis, NOT
+//   proof that EV ranking loses. The cover must say so in one sentence and
+//   point at where EV lives (column + View 2).
 //   LOO MedAPE 84.29%, value 5-fold 3/5 vs starter. Empirical residual bands
 //   (LOO, ln(actual/pred)): 50% band factor 13.83x, 80% band factor 121.69x —
 //   wide, shown honestly; the model ranks, it does not price precisely.
@@ -33,6 +41,9 @@
 //   Tier: FARM NOW iff y_drop >= 5.70% AND p >= 0.30 AND 7d > -35% AND TVL >= $2M;
 //   MARGINAL iff y_drop >= 1.20% AND p >= 0.25 AND 7d > -35%; else SKIP.
 //   Counts at s=20% are 15/109/76 (G7 band [10,35]/[100,160]/[20,80]).
+//   Display relabel (R-B, v3.2): SKIP rows with TVL >= $500M, p >= 0.25 and
+//   7d > -35% display as CROWDED (exactly 2 rows: Veda, USDD); raw counts
+//   and all farm math are unchanged — only the label + reason shown change.
 // Bootstrap (V6/V7): joint refit of value + odds, B=300, seed 20261114,
 //   rank [P5,P95] + width per row. Top-20 median width 20, all-200 median 59.
 // Barred as features (leakage): gecko_id, symbol, mcap, listed_at-null flag,
@@ -42,7 +53,7 @@
 // Determinism: seed 20261114, sorted JSON keys, fixed float precision, no
 // build timestamps, no Math.random / Date. Two runs must be byte-identical.
 
-export const MODEL_VERSION = 'radar-3.1-ev-clean';
+export const MODEL_VERSION = 'radar-3.2-dual-track';
 
 export interface ProtocolRow {
   slug: string;
@@ -104,15 +115,21 @@ export interface BoardRow {
   change_7d: number | null;
   age_days: number | null;
   mcap_usd: number | null; // null on the pre-token board; set on live rows
-  // implied_value_usd IS the ranking key: EV = if-launched x p_token, rounded.
-  // The kit gate requires implied_value_usd non-increasing with rank, so the
-  // if-launched value lives in if_launched_usd, never in implied_value_usd.
+  // implied_value_usd IS the ranking key: View 1 = if-launched implied value
+  // (Market Size Rank). The kit gate requires implied_value_usd non-increasing
+  // with rank, so EV lives in ev_usd (secondary column), never in implied_value_usd.
   implied_value_usd: number;
   if_launched_usd: number;
   peer_odds: number;
   p_12m: number;
   p_raw: number;
   ev_usd: number;
+  // Display tier (R-B honest relabel, corrected spec): CROWDED only when the
+  // farm verdict is SKIP but peer odds already clear the 25% floor and TVL is
+  // Mega (>= $500M) — i.e. dilution alone blocks the farm. verdict_reason is
+  // the deterministic reason shown in the same row (never a bare SKIP/CROWDED).
+  display_verdict: 'FARM NOW' | 'MARGINAL' | 'SKIP' | 'CROWDED';
+  verdict_reason: string | null;
   model: {
     base_usd: number; delta: number; m7d: number; mage: number;
     alpha: number; beta: number; k: number; loo_med_ape: number;
@@ -151,7 +168,7 @@ export interface ModelAudit {
     null_brier: number;
   };
   bootstrap: { b: number; seed: number; top20_median_width: number; all_median_width: number; max_width: number; wide_count: number };
-  farm: { s_base: number; ticket_usd: number; farm_now: number; marginal: number; skip: number };
+  farm: { s_base: number; ticket_usd: number; farm_now: number; marginal: number; skip: number; crowded: number };
   accounting: {
     total: number; priced: number; symbol_only: number; gecko_symbol: number; pre_token: number;
     watchlist: number; off_list: number; dropped_off: number; above_cexver: number;
@@ -790,6 +807,35 @@ export function farmEcon(p: ProtocolRow, implied: number, peerOdds: number, p12m
     horizonYears: H, verdict, tvlExitUsd: 2_000_000,
   };
 }
+export type DisplayVerdict = 'FARM NOW' | 'MARGINAL' | 'SKIP' | 'CROWDED';
+// R-B honest relabel (corrected spec, verify-v3.2.md V1): CROWDED only when the
+// farm verdict is SKIP but peer odds already clear the 25% floor, TVL is Mega
+// (>= $500M) and the 7d exit trigger is not hit — i.e. dilution ALONE blocks
+// the farm. Verified: exactly 2 rows relabel (Veda, USDD). The loose R-A rule
+// (TVL-only) is REJECTED: it would relabel Gauntlet (p 0.147) and Nonce
+// (p 0.080) as CROWDED and hide their weak odds behind a TVL label.
+// Raw farm counts (15/109/76) NEVER change — only the displayed label does.
+export function displayVerdict(tvlUsd: number, peerOdds: number, change7d: number | null, verdict: FarmEcon['verdict']): DisplayVerdict {
+  if (verdict === 'SKIP' && tvlUsd >= 500_000_000 && peerOdds >= 0.25 && (change7d === null || change7d > -35)) return 'CROWDED';
+  return verdict;
+}
+export function verdictReason(p: ProtocolRow, peerOdds: number, yDrop: number, verdict: FarmEcon['verdict']): string | null {
+  const disp = displayVerdict(p.tvl_usd, peerOdds, p.change_7d, verdict);
+  if (disp === 'CROWDED') {
+    return `Crowded, not unlikely: peer odds ${(peerOdds * 100).toFixed(1)}% clear the 25% floor — only ${fmtUsd(p.tvl_usd)} TVL dilutes the $25k pro-rata drop below the 5.70% hurdle.`;
+  }
+  if (verdict !== 'SKIP') return null;
+  if (peerOdds < 0.25) {
+    return `Weak odds: peer odds ${(peerOdds * 100).toFixed(1)}% are below the 25% floor — the launch itself is unlikely, whatever the if-launched value.`;
+  }
+  if (yDrop < 0.012) {
+    return `Diluted: drop yield ${(yDrop * 100).toFixed(2)}% is below the 1.20% floor at a $25k ticket against ${fmtUsd(p.tvl_usd)} TVL.`;
+  }
+  if (p.change_7d !== null && p.change_7d <= -35) {
+    return 'Exit trigger hit: 7-day growth is −35% or worse.';
+  }
+  return 'Below the 5.70% FARM NOW hurdle (needs peer odds ≥ 30% and TVL ≥ $2M) — dilution, not quality, is the binding constraint.';
+}
 export function farmSteps(p: ProtocolRow, implied: number, econ: FarmEcon, band: { p10: number; p25: number; p75: number; p90: number }, tierLabel: string): string[] {
   const age = ageDays(p);
   const cost = chainCost(p);
@@ -847,9 +893,12 @@ export function scoreCandidates(
 export function selectBoard(scored: ScoredCand[], needEarly: number): ScoredCand[] {
   const wl = scored.filter((s) => s.tier === 'WATCHLIST');
   const off = scored.filter((s) => s.tier === 'OFF-LIST');
-  const early = scored.filter((s) => s.tier === 'EARLY').sort((a, b) => b.ev - a.ev || (a.p.slug < b.p.slug ? -1 : 1));
+  // View 1 (primary): rank by if-launched implied value desc. The early set
+  // is identical under any sort key (142 eligible = 142 needed), so the key
+  // only changes order, never membership.
+  const early = scored.filter((s) => s.tier === 'EARLY').sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : 1));
   const board = [...wl, ...off, ...early.slice(0, needEarly)];
-  board.sort((a, b) => b.ev - a.ev || (a.p.slug < b.p.slug ? -1 : 1));
+  board.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : 1));
   return board;
 }
 export function bootstrapRanges(
@@ -948,7 +997,7 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
   const wlRank = new Map<string, number>();
   [...boardScored]
     .filter((s) => s.tier === 'WATCHLIST')
-    .sort((a, b) => b.ev - a.ev || (a.p.slug < b.p.slug ? -1 : 1))
+    .sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : 1))
     .forEach((s, i) => wlRank.set(s.p.slug, i + 1));
   const pointRank = new Map(boardScored.map((s, i) => [s.p.slug, i + 1]));
   const ranges = bootstrapRanges(cands, fitPeers, prots, needEarly, pointRank);
@@ -976,8 +1025,10 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
       rank: i + 1, slug: p.slug, name: p.name, category: p.category ?? 'Unknown',
       chains: p.chains, tvl_usd: p.tvl_usd, change_7d: p.change_7d,
       age_days: ageDays(p), mcap_usd: null,
-      implied_value_usd: ev, if_launched_usd: sc.implied,
+      implied_value_usd: sc.implied, if_launched_usd: sc.implied,
       peer_odds: sc.pToken, p_12m: p12m, p_raw: pRaw, ev_usd: ev,
+      display_verdict: displayVerdict(p.tvl_usd, sc.pToken, p.change_7d, econ.verdict),
+      verdict_reason: verdictReason(p, sc.pToken, econ.yDrop, econ.verdict),
       model: {
         base_usd: parts.base, delta: parts.delta, m7d: parts.m7d, mage: parts.mage,
         alpha: valueFit.alpha, beta: valueFit.beta, k: valueFit.k,
@@ -1006,8 +1057,10 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
         rank: i + 1, slug: p.slug, name: p.name, category: p.category ?? 'Unknown',
         chains: p.chains, tvl_usd: p.tvl_usd, change_7d: p.change_7d,
         age_days: ageDays(p), mcap_usd: p.mcap_usd,
-        implied_value_usd: ev, if_launched_usd: implied,
+        implied_value_usd: implied, if_launched_usd: implied,
         peer_odds: pToken, p_12m: p12m, p_raw: pRaw, ev_usd: ev,
+        display_verdict: displayVerdict(p.tvl_usd, pToken, p.change_7d, econ.verdict),
+        verdict_reason: verdictReason(p, pToken, econ.yDrop, econ.verdict),
         model: {
           base_usd: parts.base, delta: parts.delta, m7d: parts.m7d, mage: parts.mage,
           alpha: valueFit.alpha, beta: valueFit.beta, k: valueFit.k,
@@ -1045,7 +1098,7 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
       max_width: Math.max(...widths),
       wide_count: widths.filter((w) => w > 35).length,
     },
-    farm: { s_base: sBase, ticket_usd: FARM.ticketUsd, farm_now: counts.farmNow, marginal: counts.marginal, skip: counts.skip },
+    farm: { s_base: sBase, ticket_usd: FARM.ticketUsd, farm_now: counts.farmNow, marginal: counts.marginal, skip: counts.skip, crowded: rows.filter((r) => r.display_verdict === 'CROWDED').length },
     accounting,
     exclusions: {
       excluded_categories: [...EXCLUDED_CATS].sort(),
@@ -1070,7 +1123,7 @@ export function boardIssue(board: BoardRow[], watchlist: string[]): string | nul
   for (let i = 0; i < ranks.length; i++) if (ranks[i] !== i + 1) return `ranks are not exactly 1..${board.length}`;
   for (let i = 1; i < board.length; i++) {
     if (board[i]!.implied_value_usd > board[i - 1]!.implied_value_usd) {
-      return `row ${i + 1} outranks row ${i} on implied value (EV)`;
+      return `row ${i + 1} outranks row ${i} on implied value (if-launched)`;
     }
   }
   if (board.length >= 2 && board[0]!.implied_value_usd === board[board.length - 1]!.implied_value_usd) {

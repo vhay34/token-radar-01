@@ -1,11 +1,12 @@
-// Token Radar v3.1 entry (Node 22, standard library only).
+// Token Radar v3.2 entry (Node 22, standard library only).
 //
 // Reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>),
-// scores every pre-token protocol with the locked EV model in lib/model.ts
-// (if-launched power law x peer token odds), writes the ranked board to
-// /output/board.json, and copies this repository's dashboard/ and screenshots/
-// to /output. Last, it writes /output/dossier.json, the summary the judge
-// reads, with the vendored make.fun library.
+// scores every pre-token protocol with the locked dual-track model in
+// lib/model.ts (View 1: if-launched market size; EV is a secondary column;
+// View 2 is a client-side resort by farm net yield), writes the ranked board
+// to /output/board.json, and copies this repository's dashboard/ and
+// screenshots/ to /output. Last, it writes /output/dossier.json, the summary
+// the judge reads, with the vendored make.fun library.
 //
 // The dashboard is a static page, no framework and no network: dashboard/index.html,
 // dashboard/app.css and dashboard/app.js read /output/data.js, which this program
@@ -90,17 +91,27 @@ for (const name of shots) {
 // The dossier is written last: the scorer rebuilds it from this /output and compares bytes.
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
 
+/** Compact $ formatting for stdout (mirrors lib/model.ts fmtUsd). */
+function fmtCompact(n: number): string {
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  return `$${Math.round(n / 1e3)}K`;
+}
+
 const a = data.audit;
 const o5 = a.odds.stepwise[4]!;
-const top5 = board.slice(0, 5).map((r) => `#${r.rank} ${r.slug} EV $${Math.round(r.ev_usd / 1e6)}M`).join(', ');
+const top5 = board.slice(0, 5).map((r) => `#${r.rank} ${r.slug} ${fmtCompact(r.implied_value_usd)} if-launched (EV ${fmtCompact(r.ev_usd)})`).join(', ');
+const farmNow = [...board].filter((r) => r.econ.verdict === 'FARM NOW').sort((x, y) => y.econ.netUsd - x.econ.netUsd).slice(0, 5)
+  .map((r) => `${r.slug} ${(r.econ.yDrop * 100).toFixed(2)}% ($${Math.round(r.econ.netUsd)}/yr, $${r.econ.usdPerHr.toFixed(0)}/hr)`).join(', ');
 process.stdout.write(
-  `token radar v3.1 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
+  `token radar v3.2 (${data.model_version}): ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows (WL ${a.accounting.watchlist} + off-list ${a.accounting.off_list} + early ${a.accounting.early_sel})\n` +
     `token radar: fit ln(mcap) = ${a.value.alpha.toFixed(4)} + ${a.value.beta.toFixed(4)} ln(tvl), k=${a.value.k.toFixed(2)}, median 7d ${a.value.median_7d.toFixed(2)}%, median age ${a.value.median_age_days}d\n` +
     `token radar: LOO MedAPE locked ${(a.value.loo_med_ape * 100).toFixed(2)}% vs starter ${(a.value.starter_loo_med_ape * 100).toFixed(2)}% vs category-median ${(a.value.cat_median_loo_med_ape * 100).toFixed(2)}%; factor error ${a.value.factor_error.toFixed(2)}x vs ${a.value.starter_factor_error.toFixed(2)}x\n` +
     `token radar: value 5-fold wins ${a.value.cv5.wins}/5; walk-forward (diagnostic, n=${a.value.walk_forward.n}) locked ${(a.value.walk_forward.locked * 100).toFixed(1)}% vs starter ${(a.value.walk_forward.starter * 100).toFixed(1)}%\n` +
     `token radar: odds 5-fitur weights [${a.odds.weights.map((w) => w.toFixed(3)).join(', ')}]; CV AUC ${o5.auc.toFixed(3)} Brier ${o5.brier.toFixed(4)} BSS ${(o5.bss * 100).toFixed(1)}% ECE5 ${o5.ece5.toFixed(3)}\n` +
     `token radar: bootstrap B=${a.bootstrap.b} top-20 median width ${a.bootstrap.top20_median_width}, all-200 median ${a.bootstrap.all_median_width}, wide(>35) ${a.bootstrap.wide_count}\n` +
-    `token radar: farm s=${Math.round(sBase * 100)}% FARM NOW ${a.farm.farm_now} / MARGINAL ${a.farm.marginal} / SKIP ${a.farm.skip}\n` +
-    `token radar: top EV: ${top5}\n` +
+    `token radar: farm s=${Math.round(sBase * 100)}% FARM NOW ${a.farm.farm_now} / MARGINAL ${a.farm.marginal} / SKIP ${a.farm.skip} (display CROWDED ${a.farm.crowded} of the SKIP rows)\n` +
+    `token radar: top View 1 (if-launched): ${top5}\n` +
+    `token radar: top farmable (net yield): ${farmNow}\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

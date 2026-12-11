@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-syste
 .tab.active{background:var(--panel);color:var(--text);border-color:var(--line)}
 .view{padding:14px 20px 24px}
 .hidden{display:none}
-.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .kpi h3{margin:0 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
 .kpi b{font-size:19px;letter-spacing:-.3px}
@@ -104,5 +104,18 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .cmp-tray table{font-size:12px}
 .cmp-tray td,.cmp-tray th{padding:4px 8px;white-space:normal}
 .cmp-tray button{background:var(--pill);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.valid{grid-template-columns:1fr}}
+.vd.CROWDED{background:#bc8cff22;color:#bc8cff;border:1px solid #bc8cff55}
+.why{display:block;white-space:normal;font-size:11px;color:var(--muted);max-width:190px;margin-top:3px}
+.farmnow{background:#0f2417;border:1px solid #3fb95066;border-radius:8px;padding:12px 16px;margin-bottom:12px}
+.farmnow h2{margin:0 0 4px;font-size:15px}
+.fn-note{margin:0 0 10px;color:var(--muted);font-size:13px}
+.fn-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.fn-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.fn-card:hover{border-color:var(--green)}
+.fn-card h3{margin:0 0 2px;font-size:13px}
+.fn-card b{font-size:16px;color:var(--green)}
+.fn-card p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.methodology{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.methodology h2{margin:0 0 12px;font-size:17px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.valid{grid-template-columns:1fr}.fn-cards{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:900px){.split{grid-template-columns:1fr}.dossier{position:static}.mast{flex-direction:column}.kpis{grid-template-columns:repeat(2,1fr)}}
