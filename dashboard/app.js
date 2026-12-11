@@ -332,7 +332,7 @@
       var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
       $('wi-out').innerHTML = '<span>Cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> · ' + signedHr(wiNetHr) +
         ' net</span>' + verdictPill(m.badge) + '<span class=wi-sub>Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
-        '% · $' + wiPreLaborHr + '/h pre-labor</span>';
+        '% · $' + wiPreLaborHr + ' per labor hour pre-labor</span>';
     }
     $('wi-s').addEventListener('input', function () { state.wi.s = parseInt($('wi-s').value, 10) / 100; updateWi(); });
     $('wi-k').addEventListener('input', function () { state.wi.kIdx = parseInt($('wi-k').value, 10); updateWi(); });
