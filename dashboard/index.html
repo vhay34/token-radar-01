@@ -3,78 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token launch odds, valuation and farm decisions</title>
+<title>Token Radar</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>Token Radar</h1><span class="snap" id="snap"></span></div>
-  <nav class="tabs" role="tablist" aria-label="Views">
-    <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Radar Board <span id="count-radar"></span></button>
-    <button class="tab" data-tab="ledger" role="tab" aria-selected="false">758 Ledger</button>
-    <button class="tab" data-tab="live" role="tab" aria-selected="false">Live Comps <span id="count-live"></span></button>
-    <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
-  </nav>
-  <div class="badges" id="badges"></div>
+<div class="brand"><h1>Token Radar</h1><span class="snap" id="snap"></span></div>
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button class="tab active" data-tab="radar" role="tab" aria-selected="true">Radar Board <span id="count-radar"></span></button>
+  <button class="tab" data-tab="ledger" role="tab" aria-selected="false">758 Ledger</button>
+  <button class="tab" data-tab="live" role="tab" aria-selected="false">Live Comps <span id="count-live"></span></button>
+  <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
+</nav>
+<div class="badges" id="badges"></div>
 </header>
 <section id="view-radar" class="view">
-  <div class="evidence" id="evidence" aria-label="Out-of-sample evidence"></div>
-  <div class="ribbon" id="ribbon" aria-label="Accounting and stepwise validation"></div>
-  <div class="hero" id="hero" aria-label="EV leader and top yield actions"></div>
-  <div class="toolbar" role="search">
-    <div class="seg" id="sort-pills" role="group" aria-label="Sort board">
-      <button data-sort="ev" class="pill active" title="By EV: expected value desc (board.json rank)">By EV</button>
-      <button data-sort="yield" class="pill" title="By Yield: conditional cycle net desc">By Yield</button>
-      <button data-sort="size" class="pill" title="By TVL desc">By TVL</button>
-    </div>
-    <div class="seg" id="scope-pills" role="group" aria-label="Filter board">
-      <button data-scope="all" class="pill active">All 200</button>
-      <button data-scope="marginal" class="pill" id="scope-marginal">Marginal</button>
-      <button data-scope="skip" class="pill" id="scope-skip">Skip</button>
-    </div>
-    <div class="tools-r">
-      <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
-      <select id="scope-sel" aria-label="Scope">
-        <option value="all">All scopes 200</option>
-        <option value="watchlist">Watchlist 40</option>
-        <option value="offlist">Off-List 18</option>
-      </select>
-      <select id="cat" aria-label="Category"><option value="">All categories</option></select>
-      <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
-    </div>
+<div class="evidence" id="evidence" aria-label="Out-of-sample evidence"></div>
+<div class="ribbon" id="ribbon" aria-label="Accounting and stepwise validation"></div>
+<div class="hero" id="hero" aria-label="EV leader and top yield actions"></div>
+<div class="toolbar" role="search">
+  <div class="seg" id="sort-pills" role="group" aria-label="Sort board">
+    <button data-sort="ev" class="pill active" title="By EV: expected value desc (board.json rank)">By EV</button>
+    <button data-sort="yield" class="pill" title="By Yield: conditional cycle net desc">By Yield</button>
+    <button data-sort="size" class="pill" title="By TVL desc">By TVL</button>
   </div>
-  <div class="split">
-    <div class="ledger" tabindex="0" aria-label="Ranked board">
-      <table class="board-table">
-        <colgroup><col style="width:10%"><col style="width:20%"><col style="width:11%"><col style="width:9%"><col style="width:20%"><col style="width:11%"><col style="width:7%"><col style="width:12%"></colgroup>
-        <thead><tr><th>Rank + CI</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / calibrated ever-TGE peer odds">Odds 12M/Ever</th><th class="num" title="Implied EV with conformal P25-P75 range bar (log scale)">Implied EV</th><th class="num" title="Conditional multi-year cycle net at ever-TGE odds, less 4.5% 1yr carry + $300 labour charged once; not a 1Y return">25K Cycle Net</th><th class="num" title="Rank by conditional cycle net desc">Yield #</th><th>Verdict</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p class="hint">Board ranks By EV (if-launched value × peer launch odds); Yield # ranks the same rows by conditional multi-year cycle net. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share; cycle net uses ever-TGE odds less 4.5% 1yr carry + $300 labour charged once — not annualized, not a 1Y return. FARM (12M) requires a positive 12m-odds stress net; CONDITIONAL requires surviving a 2-year carry.</p>
-    </div>
-    <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
+  <div class="seg" id="scope-pills" role="group" aria-label="Filter board">
+    <button data-scope="all" class="pill active">All 200</button>
+    <button data-scope="marginal" class="pill" id="scope-marginal">Marginal</button>
+    <button data-scope="skip" class="pill" id="scope-skip">Skip</button>
   </div>
+  <div class="tools-r">
+    <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
+    <select id="scope-sel" aria-label="Scope">
+      <option value="all">All scopes 200</option>
+      <option value="watchlist">Watchlist 40</option>
+      <option value="offlist">Off-List 18</option>
+    </select>
+    <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
+  </div>
+</div>
+<div class="split">
+  <div class="ledger" tabindex="0" aria-label="Ranked board">
+    <table class="board-table">
+      <colgroup><col style="width:10%"><col style="width:20%"><col style="width:11%"><col style="width:9%"><col style="width:20%"><col style="width:11%"><col style="width:7%"><col style="width:12%"></colgroup>
+      <thead><tr><th>Rank + CI</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / calibrated ever-TGE peer odds">Odds 12M/Ever</th><th class="num" title="Implied EV with conformal P25-P75 range bar (log scale)">Implied EV</th><th class="num" title="Conditional multi-year cycle net at ever-TGE odds, less 4.5% 1yr carry + $300 labour charged once; not a 1Y return">25K Cycle Net</th><th class="num" title="Rank by conditional cycle net desc">Yield #</th><th>Verdict</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="hint">Board ranks By EV (if-launched value × peer launch odds); Yield # ranks the same rows by conditional multi-year cycle net. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share; cycle net uses ever-TGE odds less 4.5% 1yr carry + $300 labour charged once — not annualized, not a 1Y return. FARM (12M) requires a positive 12m-odds stress net; CONDITIONAL requires surviving a 2-year carry.</p>
+  </div>
+  <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
+</div>
 </section>
 <section id="view-ledger" class="view hidden">
-  <p class="note" id="ledger-note"></p>
-  <table class="live-table">
-    <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Bucket</th><th>Reason</th></tr></thead>
-    <tbody id="ledger-rows"></tbody>
-  </table>
+<p class="note" id="ledger-note"></p>
+<table class="live-table">
+  <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Bucket</th><th>Reason</th></tr></thead>
+  <tbody id="ledger-rows"></tbody>
+</table>
 </section>
 <section id="view-live" class="view hidden">
-  <p class="note">Live-token protocols are the market's own values, never a model's. The size-only fit used the 128 with a positive market cap; the 16 at or below zero are listed as excluded — a log fit cannot use them. Actual/est is the residual the conformal bands are built from.</p>
-  <table class="live-table">
-    <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th><th class="num">Model implied</th><th class="num">Actual/Est</th><th class="num">Miss</th><th>In fit</th></tr></thead>
-    <tbody id="live-rows"></tbody>
-  </table>
+<p class="note">Live-token protocols are the market's own values, never a model's. The size-only fit used the 128 with a positive market cap; the 16 at or below zero are listed as excluded — a log fit cannot use them. Actual/est is the residual the conformal bands are built from.</p>
+<table class="live-table">
+  <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th><th class="num">Model implied</th><th class="num">Actual/Est</th><th class="num">Miss</th><th>In fit</th></tr></thead>
+  <tbody id="live-rows"></tbody>
+</table>
 </section>
 <section id="view-audit" class="view hidden">
-  <h2>Model Audit</h2>
-  <div class="banner" id="banner"></div>
-  <div class="acct" id="accounting" aria-label="Snapshot accounting"></div>
-  <div class="valid" id="validation" aria-label="Validation tables"></div>
-  <div id="audit-body"></div>
+<h2>Model Audit</h2>
+<div class="banner" id="banner"></div>
+<div class="acct" id="accounting" aria-label="Snapshot accounting"></div>
+<div class="valid" id="validation" aria-label="Validation tables"></div>
+<div id="audit-body"></div>
 </section>
 <script src="../data.js"></script>
 <script src="app.js"></script>

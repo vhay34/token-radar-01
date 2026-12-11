@@ -1,7 +1,4 @@
-// Token Radar dashboard.
-// One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
-// Conditional multi-year cycle net at ever-TGE odds, less 4.5% 1yr
-// carry + $300 labour charged once (not a 1Y return). Tiers: FARM (12M) / CONDITIONAL / MARGINAL / SKIP.
+// Token Radar: cycle net at ever-TGE odds, less carry+labour once (not 1Y).
 (function () {
   'use strict';
   var D = window.TOKEN_RADAR;
