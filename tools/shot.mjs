@@ -2,8 +2,9 @@
 // three screenshots the entry needs: board, detail view, filtered view.
 // Run from the repo root: node tools/shot.mjs
 //
-// v3.7: default view is By Yield, so the first row is the top farm action
-// (metalx-swap); the watchlist view's first row by net yield is lofty.
+// v4.0: default view is By EV, so the first row is the EV leader (veda);
+// the dossier defaults to the top yield action (katana-dex). The watchlist
+// view's first row by EV is also veda (EV #1 overall).
 // v3.3 fix: the filtered shot pins the dossier to a watchlist row
 // (#scope=watchlist&row=steakhouse). A bare #scope=watchlist deep link is
 // silently reset to All 200 on load: the init code selects the default
@@ -28,24 +29,24 @@ const shots = [
   {
     name: 'board.png',
     url: base,
-    expect: { scope: 'all', rows: 200, dossier: 'MetalX Swap', firstSlug: 'metalx-swap' },
+    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'veda' },
   },
   {
     name: 'detail.png',
     url: `${base}#row=veda`,
-    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'metalx-swap' },
+    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'veda' },
   },
   {
     name: 'filtered.png',
     url: `${base}#scope=watchlist&row=steakhouse-financial`,
-    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'lofty' },
+    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'veda' },
   },
   {
     // v3.5 pixel gate: same board view at the narrower 1280x800 viewport.
     name: 'board-1280.png',
     url: base,
     viewport: { width: 1280, height: 800 },
-    expect: { scope: 'all', rows: 200, dossier: 'MetalX Swap', firstSlug: 'metalx-swap' },
+    expect: { scope: 'all', rows: 200, dossier: 'Katana DEX', firstSlug: 'veda' },
   },
 ];
 
@@ -97,10 +98,18 @@ try {
       });
       const wiOut = document.querySelector('#wi-out');
       const wiB = wiOut ? wiOut.getBoundingClientRect() : null;
-      const cards = [...document.querySelectorAll('#farmnow .fn-card')].map((el) => Math.round(el.getBoundingClientRect().height));
-      const kpi = document.querySelector('#farmnow .fn-card .kpi');
-      const hero = document.querySelector('#farmnow .hero');
-      const status = document.querySelector('#statusbar');
+      const cards = [...document.querySelectorAll('#hero .fn-card')].map((el) => Math.round(el.getBoundingClientRect().height));
+      const kpi = document.querySelector('#hero .fn-card .kpi');
+      const hero = document.querySelector('#hero .split-line');
+      const status = document.querySelector('.topbar');
+      const evCards = [...document.querySelectorAll('#evidence .ev-card')].map((el) => ({
+        h: Math.round(el.getBoundingClientRect().height),
+        clip: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+      }));
+      const ribbon = document.querySelector('#ribbon');
+      const ribbonClip = ribbon ? [...ribbon.children].some((el) => el.scrollHeight > el.clientHeight + 1) : null;
+      const heroCardsClip = [...document.querySelectorAll('#hero .fn-card')].some((el) =>
+        [...el.children].some((c) => c.scrollWidth > c.clientWidth + 1));
       const det = document.querySelector('#dossier details');
       const names = rows.slice(0, 14).map((r) => {
         const p = r.querySelector('.pname');
@@ -118,6 +127,7 @@ try {
         rowHeight: rows[0] ? Math.round(rows[0].getBoundingClientRect().height) : null,
         heroClipped: hero ? hero.scrollWidth > hero.clientWidth + 1 : null,
         statusClipped: status ? status.scrollWidth > status.clientWidth + 1 : null,
+        evCards, ribbonClip, heroCardsClip,
         detailsOpen: det ? det.open : null,
         truncatedNames: names.filter((n) => n.truncated).map((n) => n.name),
         cellClips: [...new Set(cellClips)],
