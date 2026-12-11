@@ -1,7 +1,5 @@
-// Token Radar v4.4 dashboard: v4.3 focal cover, honest-precision deltas.
-// Bands: top bar + tabs, 4 KPI cards, accounting/stepwise ribbon,
-// single hero action panel + runners-up, sort/filter, board + dossier.
-// Board.json ranks By EV (if-launched x peer odds); default view By EV.
+// Token Radar dashboard: focal cover, honest-precision deltas.
+// Bands: top bar + tabs, KPI cards, ribbon, hero + runners-up, board.
 // One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
 // Conditional multi-year cycle net at ever-TGE odds, less 4.5% 1yr
 // carry + $300 labour charged once (not a 1Y return). Tiers: FARM (12M) / CONDITIONAL / MARGINAL / SKIP.
@@ -192,9 +190,10 @@
       (tb0 > 0 ? ' + <b>' + k1(tb0) + '</b> T-bills' : '') +
       ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
       '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
-      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> conditional multi-year cycle net (not 1Y) · odds ' +
+      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net at ever-TGE odds (not 1Y) vs ' +
+      approx(d0.net12) + ' at 12m odds — separate scenarios, not an average · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
-      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · 12m stress ' + approx(d0.net12) + '</span></div>' +
+      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y</span></div>' +
       '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
       compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
       ' · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
