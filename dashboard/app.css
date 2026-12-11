@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .ev-card .sub{font-size:10px;color:var(--muted);line-height:1.25}
 .segbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px}
 .segbar span{display:block;height:100%}
-.ribbon{display:flex;height:54px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden}
+.ribbon{display:flex;height:58px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden}
 .ribbon .side{padding:4px 12px;font-size:11px;line-height:1.4;color:var(--muted);overflow:hidden;min-width:0}
 .ribbon .left{flex:55;border-right:1px solid var(--line)}
 .ribbon .right{flex:45}
@@ -39,7 +39,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .hero-cards{display:grid;grid-template-columns:65fr 35fr;gap:10px;margin-top:6px}
 .hero-main{border-color:#3fb95066;background:linear-gradient(180deg,#16241c,#141b28)}
 .hero-main .l1{font-size:15px}
-.hero-main .l2 .kpi{font-size:26px}
+.fn-card.hero-main .l2 .kpi{font-size:26px}
 .runners{display:flex;flex-direction:column;gap:6px}
 .run-row{display:flex;align-items:baseline;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden}
 .run-row:hover{border-color:var(--green)}
@@ -148,7 +148,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .fit{display:grid;grid-template-columns:260px 1fr;gap:4px 14px;max-width:980px}
 .fit dt{color:var(--muted)}.fit dd{margin:0;font-variant-numeric:tabular-nums}
 @media (max-width:1350px){
-  .topbar{height:52px}.evidence{height:68px}.ribbon{height:52px}.hero{height:116px}
+  .topbar{height:52px}.evidence{height:68px}.ribbon{height:56px}.hero{height:116px}
   .fn-card{height:86px}.toolbar{height:36px}
   .split{grid-template-columns:minmax(0,1fr) 444px;height:calc(100vh - 360px)}
   .ribbon .side{font-size:10.5px;line-height:1.35}
@@ -158,7 +158,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
   .stress{padding:4px 8px;margin-top:6px}
   .peer-sum,.peer-caveat{font-size:11px;line-height:1.35}
   .ev-card .val{font-size:19px}
-  .hero-main .l2 .kpi{font-size:22px}
+  .fn-card.hero-main .l2 .kpi{font-size:22px}
 }
 @media (max-width:1100px){.valid{grid-template-columns:1fr}}
 @media (max-width:900px){.split{grid-template-columns:1fr;height:auto}.dossier{height:auto}.evidence{grid-template-columns:repeat(3,1fr);height:auto}}
