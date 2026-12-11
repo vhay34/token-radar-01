@@ -85,10 +85,11 @@ a 5.70% break-even at a full ticket; CONDITIONAL needs a 2-year carry
 survival (0); MARGINAL beats the T-bill on capital (32, of which 19 are
 net-positive at ever-odds); SKIP fails the hurdle (168, incl. 5 TVL-diluted
 giants). The cover action is the top conditional cycle net, labelled MARGINAL - CYCLE
-by a uniform rule (cycle-positive, 12m-negative), with its 12m stress loss
-printed next to the rounded conditional cycle net: deploy $18.7K to Katana DEX plus
-$6.3K T-bills for ~+$750 conditional cycle net at 22% 12m / 92% ever odds, break-even
-wait <= 1.6y, 12m stress ~-$680, EV band P25-P75 $1.2M-$15.9M around
+by a uniform rule (cycle-positive, 12m-negative): deploy $18.7K to Katana DEX plus
+$6.3K T-bills. Two separate horizon scenarios of one engine, never averaged:
+~+$750 cycle net at 92% ever-TGE odds over the multi-year cycle vs ~-$680 at
+22% 12m odds (only a launch within 12m priced in); break-even wait <= 1.6y,
+EV band P25-P75 $1.2M-$15.9M around
 $3.8M EV. The EV leader (Veda, $44.3M EV on $1.56B TVL) is shown beside it
 and marked TVL DILUTED at $25K: biggest expected value is not the best
 farm, and the page says so. Runners-up SyncSwap, MetalX Swap and FstSwap
