@@ -108,7 +108,7 @@ the top action's plan in full:
    multi-year cycle at 20% drop share ($1.9K); conditional cycle net
    after 4.5% 1yr carry + $300 labour charged once ~+$750 (not a 1Y
    return), about +$63 per labor hour net
-   ($88 per labor hour pre-labor vs $25/hr reservation wage).
+   ($88 per labor hour pre-labor vs $25 per labor hour reservation wage).
    Cost $0.00, 15 min.
 5. Maintain to TGE or break-even wait (<=1.6y), monthly checks inside
    the $300 labour budget; log TVL, 7d, token news. Cost $0.00.
