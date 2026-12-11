@@ -29,7 +29,7 @@
   function signed(n) { return (n < 0 ? '-$' : '+$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
   function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + ' per labor hour'; }
 
-  // ---- closed-form economics (mirrors lib/model.ts farmEcon + What-If) ----
+  // ---- economics (mirrors lib/model.ts) ----
   var K_STOPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
   function econ(row, s, k, T) {
     T = T || 1;
@@ -50,7 +50,7 @@
   }
   window.TOKEN_RADAR_ECON = econ;
 
-  // ---- timing diagnostics (on-the-fly; pure carry accounting) ----
+  // ---- timing diagnostics ----
   function diag(row) {
     var e = row.econ, dep = e.deployUsd, g = e.yDrop;
     var p = clamp(row.peer_odds, 0, 1);
@@ -138,7 +138,7 @@
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
 
-  // ---- single hero action panel (65%) + runners-up (35%) ----
+  // ---- hero action panel + runners-up ----
   var evLeader = D.rows[0];
   var yieldTop = D.rows.filter(function (r) { return r.econ.netUsd > 0; })
     .sort(function (a, b) { return b.econ.netUsd - a.econ.netUsd || b.econ.yDrop - a.econ.yDrop || b.ev_usd - a.ev_usd; })
@@ -248,7 +248,7 @@
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="rr">#' + r.rank + ' [' + r.rank_lo + '–' + r.rank_hi + ']</td>' +
         '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.tier) + ' · ' + esc(r.slug) +
-        '"><span class="pname">' + esc(r.name) + '</span><br><span class="catline">' + esc(r.category) + '</span></td>' +
+        '"><span class="pname">' + esc(r.name) + '</span><span class="catline">' + esc(r.category) + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + '<br><span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'down' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
         '<td class="num" title="12m ' + (r.p_12m * 100).toFixed(1) + '% · ever ' + (r.peer_odds * 100).toFixed(1) + '%">' +
         (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</td>' +
@@ -498,7 +498,7 @@
     '<dt>Yield kink</dt><dd>Sublinear valuation (exponent ' + V.beta.toFixed(2) + ') plus the 0.25% TVL cap puts the yield optimum near $10M TVL — disclosed, not special-cased. ' +
     O.clamped_p12 + ' board row(s) had raw p_12m outside [0,1] and were clamped.</dd></dl>';
 
-  // ---- deep links + first render (dossier defaults to top yield action) ----
+  // ---- deep links + first render ----
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('tab')) showTab(h.get('tab'));
   if (h.get('scope') && ['all', 'marginal', 'skip', 'watchlist', 'offlist', 'early'].indexOf(h.get('scope')) >= 0) setScope(h.get('scope'));
