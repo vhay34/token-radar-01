@@ -26,12 +26,12 @@ const shots = [
   {
     name: 'board.png',
     url: base,
-    expect: { scope: 'all', rows: 200, dossier: 'Byreal', firstSlug: 'sentora-curator' },
+    expect: { scope: 'all', rows: 200, dossier: 'MetalX Swap', firstSlug: 'steakhouse-financial' },
   },
   {
     name: 'detail.png',
     url: `${base}#row=veda`,
-    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'sentora-curator' },
+    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'steakhouse-financial' },
   },
   {
     name: 'filtered.png',
