@@ -123,12 +123,12 @@
     AC.priced_excluded + ' mcap≤0 · <b>' + AC.unpriced_record + ' unpriced</b> record · <b>' +
     AC.pretoken_excluded + ' excluded</b> (' + AC.excluded_category + ' category, ' + AC.excluded_versioned + ' versioned)<br>' +
     'Never ranked: ' + never + ' · sha256 ' + AC.checksum.slice(0, 8) + '…</div>' +
-    '<div class="side right"><b>Stepwise OOS:</b> value flat ×' + V.flat_med_miss.toFixed(2) +
-    ' → <span class="ok">+size ×' + sizeStep.med_miss.toFixed(2) + ' ✓</span> → category/growth/age/chains <span class="no">✗</span> (placebo ✗)<br>' +
-    'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
-    ' ✓</span> → <span class="ok">+7d ' + cv.auc.toFixed(3) + ' ✓</span> · bands P25–P75 ' +
+    '<div class="side right"><b>Value:</b> flat ×' + V.flat_med_miss.toFixed(2) +
+    ' → <span class="ok">+size ×' + sizeStep.med_miss.toFixed(2) + ' ✓</span> → category/growth/age/chains <span class="no">✗</span> · bands P25–P75 ' +
     V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×<br>' +
-    'Group-CV: parent/fork intact · 0 sibling leaks · missAge barred · placebo ' +
+    '<b>Odds:</b> AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
+    ' ✓</span> → <span class="ok">+7d ' + cv.auc.toFixed(3) + ' ✓</span> · WF Brier ' + O.wf.brier.toFixed(3) + ' (n=' + O.wf.n + ')<br>' +
+    '<b>Leakage:</b> group-CV parent/fork intact · 0 sibling leaks · missAge barred · placebo ' +
     O.placebo.auc_mean.toFixed(3) + ' → <a href="#tab=audit" id="ribbon-audit">Model Audit</a></div>';
   $('ribbon-audit').addEventListener('click', function (e) { e.preventDefault(); showTab('audit'); });
 
@@ -274,10 +274,10 @@
       '<span class="cell"><span class="lab">12m heuristic</span><span class="v" title="uncalibrated ' + (row.p_12m * 100).toFixed(1) + '%">' + (row.p_12m * 100).toFixed(0) + '%</span></span>' +
       '<span class="cell"><span class="lab">If-launched/EV</span><span class="v" title="' + usd(row.if_launched_usd) + ' / ' + usd(row.ev_usd) + '">' + compact(row.if_launched_usd) + '/' + compact(row.ev_usd) + '</span></span>' +
       '<span class="cell"><span class="lab">Deployable (0.25%)</span><span class="v">' + usd(e.deployUsd) + '</span></span>' +
-      '<span class="cell"><span class="lab">1-cycle net (1yr)</span><span class="v">' + signed(e.netUsd) + ' (' + signedHr(netHr(e.netUsd)) + ')</span></span>' +
+      '<span class="cell"><span class="lab">1-cycle net (1yr)</span><span class="v">' + approx(e.netUsd) + ' (' + signedHr(netHr(e.netUsd)) + ')</span></span>' +
       '<span class="cell"><span class="lab">Pre-labor/BE</span><span class="v">$' + Math.round(e.usdPerHr) + '/h · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(1) + 'y') + '</span></span></div>' +
-      '<p class="stress"><span>Stress: 2yr ' + signedUsd(dg.net2) + ' · 12m ' + signedUsd(dg.net12) +
-      ' · 10% drop ' + signedUsd(dg.nets10) + '</span><span class="pass">' + A.farm.farm12 + '/' + D.rows.length + ' pass 12m</span></p>' +
+      '<p class="stress"><span>Stress: 2yr ' + approx(dg.net2) + ' · 12m ' + approx(dg.net12) +
+      ' · 10% drop ' + approx(dg.nets10) + '</span><span class="pass">' + A.farm.farm12 + '/' + D.rows.length + ' pass 12m</span></p>' +
       '<h3>Peer calibration &amp; uncertainty (' + esc(row.category) + ' N=' + liveCatN + ')</h3>' +
       '<p class="peer-sum"><b>Nearest ' + row.live_peers.length + ' peers (' + peerNames + '):</b> actual/est ' +
       Math.min.apply(null, ratios).toFixed(2) + '×–' + Math.max.apply(null, ratios).toFixed(2) + '× · LOGO band P25–P75 ' +
