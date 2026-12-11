@@ -39,7 +39,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .hero-cards{display:grid;grid-template-columns:65fr 35fr;gap:10px;margin-top:6px}
 .hero-main{border-color:#3fb95066;background:linear-gradient(180deg,#16241c,#141b28);display:flex;flex-direction:column;justify-content:center;gap:2px}
 .hero-main .l1{font-size:15px}
-.fn-card.hero-main .l2 .kpi{font-size:26px}
+.fn-card.hero-main .l2 .kpi{font-size:23px}
+.hero-main .l2down{font-size:12.5px;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-main .l2down b{color:var(--amber)}
 .runners{display:flex;flex-direction:column;gap:4px}
 .run-row{display:flex;align-items:baseline;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 12px;height:28px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden}
 .run-row:hover{border-color:var(--green)}
