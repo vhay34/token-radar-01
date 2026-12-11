@@ -2,7 +2,7 @@
 // three screenshots the entry needs: board, detail view, filtered view.
 // Run from the repo root: node tools/shot.mjs
 //
-// v4.0: default view is By EV, so the first row is the EV leader (veda);
+// v4.1: default view is By EV, so the first row is the EV leader (veda);
 // the dossier defaults to the top yield action (katana-dex). The watchlist
 // view's first row by EV is also veda (EV #1 overall).
 // v3.3 fix: the filtered shot pins the dossier to a watchlist row
@@ -106,8 +106,8 @@ try {
         h: Math.round(el.getBoundingClientRect().height),
         clip: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
       }));
-      const ribbon = document.querySelector('#ribbon');
-      const ribbonClip = ribbon ? [...ribbon.children].some((el) => el.scrollHeight > el.clientHeight + 1) : null;
+      const action = document.querySelector('#action');
+      const actionClip = action ? action.scrollWidth > action.clientWidth + 1 || action.scrollHeight > action.clientHeight + 1 : null;
       const heroCardsClip = [...document.querySelectorAll('#hero .fn-card')].some((el) =>
         [...el.children].some((c) => c.scrollWidth > c.clientWidth + 1));
       const det = document.querySelector('#dossier details');
@@ -127,7 +127,7 @@ try {
         rowHeight: rows[0] ? Math.round(rows[0].getBoundingClientRect().height) : null,
         heroClipped: hero ? hero.scrollWidth > hero.clientWidth + 1 : null,
         statusClipped: status ? status.scrollWidth > status.clientWidth + 1 : null,
-        evCards, ribbonClip, heroCardsClip,
+        evCards, actionClip, heroCardsClip,
         detailsOpen: det ? det.open : null,
         truncatedNames: names.filter((n) => n.truncated).map((n) => n.name),
         cellClips: [...new Set(cellClips)],

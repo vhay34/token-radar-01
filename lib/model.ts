@@ -1,4 +1,7 @@
-// Token Radar v4.0 — "radar-4.0-evidence" (Gemini R17 spec, 2026-12-11).
+// Token Radar v4.1 — "radar-4.1-declutter" (Gemini R18 spec, 2026-12-11).
+//   Decluttered cover + actionability tiers; engine challengers (L1/EB/
+//   quad/spline/ratio value, excess-age/interaction/per-chain odds, GBDT
+//   blend) all failed strict admission and stay audit-only rejections.
 //   Evidence-first cover; engine upgrades admitted only through strict
 //   grouped-CV gates (AUC up AND Brier down for odds; log-RMSE AND median
 //   multiplicative miss down for value). Value: size-only TVL power law —
@@ -7,8 +10,8 @@
 //   family size (structural, names only, no token labels) + winsorised 7d
 //   TVL change; spline age, smaller EB m, chain features and the TVL x
 //   category interaction were tested and rejected. Tiers (Option 1):
-//   FARM (12M) iff 12m-odds net > 0; CONDITIONAL iff ever net > 0 and
-//   2yr-carry net > 0; MARGINAL iff gross beats the T-bill; else SKIP.
+//   FAST-12M iff 12m-odds net > 0; CYCLE+ iff 1-cycle ever net > 0;
+//   WATCH iff gross beats the T-bill but net <= 0; else SKIP.
 //   Ranking: By EV (expected value = if-launched value x peer launch odds).
 //   implied_value_usd in board.json IS the EV (the kit gate requires it
 //   non-increasing with rank); if_launched_usd carries the conditional value.
@@ -24,7 +27,7 @@
 //   CV (parent families kept intact); admission stepwise + placebo in audit.
 //   p = clamp(sigmoid(eta), 0, 1). p_12m is a clamped timing diagnostic:
 //   (p(age+365) - p(age)) / max(1 - p(age), 1e-9), clamped to [0, 1]; it
-//   gates the FARM (12M) tier and the stress disclosure, never the EV.
+//   gates the FAST-12M tier and the stress disclosure, never the EV.
 //   Farm (one engine everywhere): deploy D = min($25k, 0.25% of TVL), idle
 //   capital stays in T-bills; g = p * s * if-launched / TVL at s = 20% over
 //   a 1-year campaign cycle; hr = D (g - 4.5%) / 12 vs a $25/hr reservation
@@ -36,7 +39,7 @@
 
 import { createHash } from 'node:crypto';
 
-export const MODEL_VERSION = 'radar-4.0-evidence';
+export const MODEL_VERSION = 'radar-4.1-declutter';
 
 export interface ProtocolRow {
   slug: string;
@@ -86,7 +89,7 @@ export interface FarmEcon {
   usdPerHr: number; // implied hourly wage D (g - r_f) / 12, vs $25/hr
   sBreakeven: number;
   horizonYears: number;
-  verdict: 'FARM (12M)' | 'CONDITIONAL' | 'MARGINAL' | 'SKIP';
+  verdict: 'FAST-12M' | 'CYCLE+' | 'WATCH' | 'SKIP';
   tvlExitUsd: number;
 }
 
@@ -112,8 +115,8 @@ export interface BoardRow {
   p_raw: number;
   ev_usd: number;
   // Display tier: SKIP - TVL is a display variant of SKIP at TVL >= $1B
-  // (dilution); it never overrides FARM (12M) / CONDITIONAL / MARGINAL.
-  display_verdict: 'FARM (12M)' | 'CONDITIONAL' | 'MARGINAL' | 'SKIP' | 'SKIP · TVL';
+  // (dilution); it never overrides FAST-12M / CYCLE+ / WATCH.
+  display_verdict: 'FAST-12M' | 'CYCLE+' | 'WATCH' | 'SKIP' | 'SKIP · TVL';
   verdict_reason: string | null;
   model: {
     base_usd: number; delta: number; m7d: number; mage: number;
@@ -162,7 +165,7 @@ export interface ModelAudit {
     features: string[];
   };
   bootstrap: { b: number; seed: number; top20_median_width: number; all_median_width: number; max_width: number; wide_count: number };
-  farm: { s_base: number; ticket_usd: number; farm12: number; conditional: number; marginal: number; skip: number; skip_tvl: number; net_positive: number; stress_max_g: number };
+  farm: { s_base: number; ticket_usd: number; fast12: number; cycleplus: number; watch: number; skip: number; skip_tvl: number; net_positive: number; stress_max_g: number };
   accounting: {
     total: number; priced: number; symbol_only: number; gecko_symbol: number; pre_token: number;
     watchlist: number; off_list: number; dropped_off: number; above_cexver: number;
@@ -486,6 +489,75 @@ export function spearman(xs: number[], ys: number[]): number {
   for (let i = 0; i < xs.length; i++) { num += (rx[i]! - mx) * (ry[i]! - my); dx += (rx[i]! - mx) ** 2; dy += (ry[i]! - my) ** 2; }
   return num / Math.sqrt(dx * dy);
 }
+
+// v4.1 value challengers (audit-only): each must cut median LOGO miss by
+// >= 0.05x with log-RMSE no worse than size-only to be admitted. None did.
+type ValKind = 'l1' | 'eb25' | 'quad' | 'spline' | 'ratioMc';
+function valDesign(p: ProtocolRow, kind: ValKind): number[] {
+  const x = Math.log(p.tvl_usd);
+  if (kind === 'quad') return [1, x, x * x];
+  if (kind === 'spline') return [1, x, Math.max(0, x - Math.log(5e7)), Math.max(0, x - Math.log(2.5e8))];
+  if (kind === 'ratioMc') return [1, x, p.chains.length > 1 ? 1 : 0];
+  return [1, x];
+}
+function valTarget(p: ProtocolRow, kind: ValKind): number {
+  return kind === 'ratioMc' ? Math.log(p.mcap_usd! / p.tvl_usd) : Math.log(p.mcap_usd!);
+}
+function ridgeSolve(X: number[][], y: number[], lam: number, wts?: number[]): number[] {
+  const d = X[0]!.length;
+  const mu = new Array(d).fill(0); const sd = new Array(d).fill(1);
+  for (let j = 1; j < d; j++) {
+    const col = X.map((r) => r[j]!);
+    mu[j] = meanOf(col); sd[j] = popSd(col);
+  }
+  const Xs = X.map((r) => r.map((v, j) => (j === 0 ? v : (v - mu[j]) / sd[j])));
+  const A: number[][] = Array.from({ length: d }, () => new Array(d).fill(0));
+  const b = new Array(d).fill(0);
+  Xs.forEach((row, i) => {
+    const w = wts ? wts[i]! : 1;
+    for (let j = 0; j < d; j++) {
+      b[j] += w * row[j]! * y[i]!;
+      for (let k = 0; k < d; k++) A[j]![k]! += w * row[j]! * row[k]!;
+    }
+  });
+  for (let j = 1; j < d; j++) A[j]![j]! += lam;
+  const wz = solveLinear(A, b);
+  // back to raw space
+  const w = new Array(d).fill(0);
+  w[0] = wz[0];
+  for (let j = 1; j < d; j++) { w[j] = wz[j] / sd[j]; w[0] -= (wz[j] * mu[j]) / sd[j]; }
+  return w;
+}
+function challengerLogoPreds(peers: ProtocolRow[], kind: ValKind): number[] {
+  return peers.map((held, i) => {
+    const tr = peers.filter((_, j) => j !== i);
+    const X = tr.map((q) => valDesign(q, kind));
+    const y = tr.map((q) => valTarget(q, kind));
+    let w: number[];
+    if (kind === 'l1') {
+      w = ridgeSolve(X, y, 0);
+      for (let it = 0; it < 80; it++) {
+        const wts = tr.map((q, t) => 1 / Math.max(Math.abs(y[t]! - X[t]!.reduce((a, v, j) => a + v * w[j]!, 0)), 1e-3));
+        const w2 = ridgeSolve(X, y, 0, wts);
+        const delta = Math.max(...w2.map((v, j) => Math.abs(v - w[j]!)));
+        w = w2;
+        if (delta < 1e-10) break;
+      }
+    } else {
+      w = ridgeSolve(X, y, kind === 'quad' ? 1 : 0);
+    }
+    const predLog = (q: ProtocolRow) => valDesign(q, kind).reduce((a, v, j) => a + v * w[j]!, 0);
+    let v = predLog(held);
+    if (kind === 'eb25') {
+      const same = tr.filter((q) => (q.category ?? 'Unknown') === (held.category ?? 'Unknown'));
+      if (same.length) {
+        const meanRes = meanOf(same.map((q) => valTarget(q, kind) - predLog(q)));
+        v += (same.length / (same.length + 25)) * meanRes;
+      }
+    }
+    return Math.exp(v) * (kind === 'ratioMc' ? held.tvl_usd : 1);
+  });
+}
 export function auditModel(peers: ProtocolRow[]): ModelAudit['value'] {
   const fit = fitModel(peers);
   const { errs, res, preds } = looErrors(peers, LOCKED_VALUE_OPTS);
@@ -555,6 +627,17 @@ export function auditModel(peers: ProtocolRow[]): ModelAudit['value'] {
       return { label, ...m, kept };
     }),
   ];
+  const challengers: { label: string; kind: ValKind }[] = [
+    { label: 'Challenger L1 quantile q0.50', kind: 'l1' },
+    { label: 'Challenger EB category m=25', kind: 'eb25' },
+    { label: 'Challenger logTVL² ridge', kind: 'quad' },
+    { label: 'Challenger spline $50M/$250M', kind: 'spline' },
+    { label: 'Challenger log(mcap/TVL)+multichain', kind: 'ratioMc' },
+  ];
+  for (const { label, kind } of challengers) {
+    const m = valMetrics(challengerLogoPreds(peers, kind));
+    stepwise.push({ label, ...m, kept: m.med_miss < sizeM.med_miss - 0.05 && m.log_rmse <= sizeM.log_rmse });
+  }
   const rng = mulberry32(SEED + 4242);
   const shuffled7 = shuffled(peers.map((q) => q.change_7d), rng);
   const placeboPeers = peers.map((q, i) => ({ ...q, change_7d: shuffled7[i]! }));
@@ -692,6 +775,8 @@ function oddsRawFeatures(
     chainHHI: p.chains.length ? 1 / p.chains.length : 1,
     logFam: Math.log(famOf.get(rootOf(p.name)) ?? 1),
     wins7: clamp(p.change_7d ?? 0, -30, 30) / 30,
+    excessAge: Math.max(0, age / 365 - 3),
+    logTvlPerChain: Math.log(p.tvl_usd) - Math.log(Math.max(1, p.chains.length)),
   };
 }
 
@@ -718,7 +803,7 @@ export function oddsFitParams(
   };
   const raws = rows.map((p) => oddsRawFeatures(p, fit, famOf, spec.mCat));
   for (const name of spec.features) {
-    if (name === 'interTvlCat') continue;
+    if (name === 'interTvlCat' || name === 'tvlWins') continue;
     const col = raws.map((r) => r[name]!);
     fit.mu[name] = meanOf(col);
     fit.sd[name] = popSd(col);
@@ -732,11 +817,13 @@ export function oddsFeatures(
   const raw = oddsRawFeatures(p, fit, famOf, fit.m, ageOverride);
   const z: Record<string, number> = {};
   for (const name of fit.features) {
-    if (name === 'interTvlCat') continue;
+    if (name === 'interTvlCat' || name === 'tvlWins') continue;
     z[name] = (raw[name]! - fit.mu[name]!) / fit.sd[name]!;
   }
   return [1, ...fit.features.map((name) =>
-    name === 'interTvlCat' ? (z.logTvl ?? 0) * (z.catEB ?? 0) : z[name]!)];
+    name === 'interTvlCat' ? (z.logTvl ?? 0) * (z.catEB ?? 0)
+      : name === 'tvlWins' ? (z.logTvl ?? 0) * raw.wins7!
+        : z[name]!)];
 }
 
 function fitLogreg(X: number[][], y: number[], lam: number): number[] {
@@ -884,6 +971,82 @@ function runGroupedCv(
   };
   return { agg, oof, labels: y };
 }
+
+// v4.1 odds challenger (audit-only): depth-2 GBDT, leaf>=25, lr 0.03,
+// 120 trees, 50/50 blend with production logistic. Admission needs
+// AUC +>=0.003 AND Brier ->=0.002 in grouped CV; it did not clear either.
+type GbTree = { leaf: number } | { j: number; t: number; l: GbTree; r: GbTree };
+function gbTreeFit(X: number[][], r: number[], h: number[], depth: number): GbTree {
+  const R = r.reduce((a, v) => a + v, 0);
+  const H = h.reduce((a, v) => a + v, 0);
+  const leaf = R / (H + 1);
+  if (depth >= 2 || r.length < 50) return { leaf };
+  const base = (R * R) / (H + 1);
+  let best: { gain: number; j: number; t: number } | null = null;
+  for (let j = 0; j < X[0]!.length; j++) {
+    const order = X.map((_, i) => i).sort((a, b) => X[a]![j]! - X[b]![j]!);
+    let cr = 0; let ch = 0;
+    for (let i = 0; i < order.length - 1; i++) {
+      const idx = order[i]!;
+      cr += r[idx]!; ch += h[idx]!;
+      const nl = i + 1; const nr = order.length - nl;
+      if (nl < 25 || nr < 25) continue;
+      if (X[order[i]!]![j]! >= X[order[i + 1]!]![j]!) continue;
+      const gain = (cr * cr) / (ch + 1) + ((R - cr) * (R - cr)) / (H - ch + 1) - base;
+      if (!best || gain > best.gain) best = { gain, j, t: (X[order[i]!]![j]! + X[order[i + 1]!]![j]!) / 2 };
+    }
+  }
+  if (!best || best.gain <= 0) return { leaf };
+  const li: number[] = []; const ri: number[] = [];
+  X.forEach((row, i) => (row[best!.j]! <= best!.t ? li : ri).push(i));
+  const sub = (idxs: number[]) => gbTreeFit(idxs.map((i) => X[i]!), idxs.map((i) => r[i]!), idxs.map((i) => h[i]!), depth + 1);
+  return { j: best.j, t: best.t, l: sub(li), r: sub(ri) };
+}
+function gbTreeApply(tree: GbTree, x: number[]): number {
+  if ('leaf' in tree) return tree.leaf;
+  return gbTreeApply(x[tree.j]! <= tree.t ? tree.l : tree.r, x);
+}
+function fitGbdt(X: number[][], y: number[]): { f0: number; trees: GbTree[] } {
+  const pbar = clamp(meanOf(y), 1e-6, 1 - 1e-6);
+  const f0 = Math.log(pbar / (1 - pbar));
+  const F = new Array(y.length).fill(f0);
+  const trees: GbTree[] = [];
+  for (let t = 0; t < 120; t++) {
+    const r = y.map((v, i) => v - sigmoid(F[i]!));
+    const h = F.map((f) => { const p = sigmoid(f); return p * (1 - p); });
+    const tree = gbTreeFit(X, r, h, 0);
+    X.forEach((row, i) => { F[i] += 0.03 * gbTreeApply(tree, row); });
+    trees.push(tree);
+  }
+  return { f0, trees };
+}
+function gbdtPredict(model: { f0: number; trees: GbTree[] }, x: number[]): number {
+  let f = model.f0;
+  for (const tree of model.trees) f += 0.03 * gbTreeApply(tree, x);
+  return sigmoid(f);
+}
+function runBlendCv(rows: ProtocolRow[], famOf: Map<string, number>): { auc: number; brier: number } {
+  const y = rows.map((p) => (hasRecord(p) ? 1 : 0));
+  const per: { auc: number; brier: number }[] = [];
+  for (let rep = 0; rep < 5; rep++) {
+    const folds = groupedFolds(rows, 10, SEED + rep * 7919);
+    const oof = new Array(rows.length).fill(0);
+    for (let f = 0; f < 10; f++) {
+      const te = folds[f]!;
+      const trIdx = folds.flatMap((fd, j) => (j === f ? [] : fd));
+      const trRows = trIdx.map((i) => rows[i]!);
+      const { fit, w } = fitOdds(trRows, trIdx.map((i) => y[i]!), famOf);
+      const gb = fitGbdt(trRows.map((p) => oddsFeatures(p, fit, famOf).slice(1)), trIdx.map((i) => y[i]!));
+      for (const i of te) {
+        const pl = clamp(oddsRaw(rows[i]!, fit, w, famOf), 0, 1);
+        const pg = gbdtPredict(gb, oddsFeatures(rows[i]!, fit, famOf).slice(1));
+        oof[i] = 0.5 * pl + 0.5 * pg;
+      }
+    }
+    per.push({ auc: aucMetric(y, oof), brier: brierMetric(y, oof) });
+  }
+  return { auc: meanOf(per.map((r) => r.auc)), brier: meanOf(per.map((r) => r.brier)) };
+}
 export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
   const elig = oddsEligible(prots);
   const famOf = familyCounts(prots);
@@ -912,6 +1075,12 @@ export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
     { label: '+ EB primary chain', spec: { features: [...ODDS_SPEC.features, 'chainEB'], mCat: ODDS_M } },
     { label: '+ lnTVL × EB category', spec: { features: [...ODDS_SPEC.features, 'interTvlCat'], mCat: ODDS_M } },
   ];
+  const challengerSpecs: { label: string; spec: OddsSpec }[] = [
+    { label: 'Challenger + excess age >3y', spec: { features: [...ODDS_SPEC.features, 'excessAge'], mCat: ODDS_M } },
+    { label: 'Challenger + lnTVL × wins7', spec: { features: [...ODDS_SPEC.features, 'tvlWins'], mCat: ODDS_M } },
+    { label: 'Challenger + lnTVL per chain', spec: { features: [...ODDS_SPEC.features, 'logTvlPerChain'], mCat: ODDS_M } },
+  ];
+  const blend = runBlendCv(elig, famOf);
   const stepwise = [
     { label: baseStep.label, auc: baseStep.auc, brier: baseStep.brier, kept: false },
     { label: famStep.label, auc: famStep.auc, brier: famStep.brier, kept: famStep.kept },
@@ -920,6 +1089,15 @@ export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
       const r = step(label, spec, main.agg);
       return { label: r.label, auc: r.auc, brier: r.brier, kept: r.kept };
     }),
+    // v4.1 challengers: stricter admission (AUC +>=0.003 and Brier ->=0.002).
+    ...challengerSpecs.map(({ label, spec }) => {
+      const r = runGroupedCv(elig, 5, famOf, spec).agg;
+      return { label, auc: r.auc, brier: r.brier, kept: r.auc >= main.agg.auc + 0.003 && r.brier <= main.agg.brier - 0.002 };
+    }),
+    {
+      label: 'Challenger GBDT blend 50/50', auc: blend.auc, brier: blend.brier,
+      kept: blend.auc >= main.agg.auc + 0.003 && blend.brier <= main.agg.brier - 0.002,
+    },
   ];
   // Strict placebo: 200 label permutations threaded into the fit labels AND
   // the EB category prior inside every fold (3 repeats, locked lambda/m).
@@ -1003,32 +1181,33 @@ export function farmEcon(p: ProtocolRow, implied: number, peerOdds: number, p12m
   const net = deploy * (g - FARM.tbillRate) - FARM.labourUsd;
   const hr = (deploy * (g - FARM.tbillRate)) / FARM.labourHours;
   const sBe = ((FARM.tbillRate + FARM.labourUsd / deploy) * p.tvl_usd) / (peerOdds * implied);
-  // Tier Option 1: FARM (12M) only if the 12m-odds stress net is positive;
-  // CONDITIONAL if the ever-odds net survives a 2-year carry; MARGINAL if
-  // gross merely beats the T-bill; else SKIP.
+  // Tiers v4.1: FAST-12M iff the 12m-odds stress net is positive; CYCLE+
+  // iff the 1-cycle ever-odds net is positive; WATCH iff gross beats the
+  // T-bill but net does not clear labour; else SKIP.
   const g12 = peerOdds > 0 ? g * (p12m / peerOdds) : 0;
   const net12 = deploy * (g12 - FARM.tbillRate) - FARM.labourUsd;
   const net2 = deploy * g - deploy * (Math.pow(1 + FARM.tbillRate, 2) - 1) - 2 * FARM.labourUsd;
+  void net2;
   const verdict: FarmEcon['verdict'] =
-    net12 > 0 ? 'FARM (12M)' : net > 0 && net2 > 0 ? 'CONDITIONAL' : g > FARM.tbillRate ? 'MARGINAL' : 'SKIP';
+    net12 > 0 ? 'FAST-12M' : net > 0 ? 'CYCLE+' : g > FARM.tbillRate ? 'WATCH' : 'SKIP';
   return {
     ticketUsd: FARM.ticketUsd, deployUsd: deploy, sBase, peerOdds, p12m,
     yDrop: g, eDepositorUsd: deploy * g, netUsd: net, usdPerHr: hr,
     sBreakeven: sBe, horizonYears: 1, verdict, tvlExitUsd: 2_000_000,
   };
 }
-export type DisplayVerdict = 'FARM (12M)' | 'CONDITIONAL' | 'MARGINAL' | 'SKIP' | 'SKIP · TVL';
+export type DisplayVerdict = 'FAST-12M' | 'CYCLE+' | 'WATCH' | 'SKIP' | 'SKIP · TVL';
 export function displayVerdict(tvlUsd: number, verdict: FarmEcon['verdict']): DisplayVerdict {
   if (verdict === 'SKIP' && tvlUsd >= 1_000_000_000) return 'SKIP · TVL';
   return verdict;
 }
 export function verdictReason(p: ProtocolRow, peerOdds: number, g: number, verdict: FarmEcon['verdict']): string | null {
-  if (verdict === 'FARM (12M)') return null;
-  if (verdict === 'CONDITIONAL') {
-    return `Ever-odds net survives a 2-year carry, but the 12-month-odds stress net is not positive — farm only with a multi-year horizon.`;
+  if (verdict === 'FAST-12M') return null;
+  if (verdict === 'CYCLE+') {
+    return `Cycle-positive at ever-TGE odds, but the strict 12-month-odds stress net is not positive — horizon risk is real; check the breakeven clock and stress line.`;
   }
-  if (verdict === 'MARGINAL') {
-    return `Beats the 4.5% T-bill on capital (gross ${(g * 100).toFixed(2)}%) but fails the strict 12m and 2-year-carry checks at a capped ticket.`;
+  if (verdict === 'WATCH') {
+    return `Beats the 4.5% T-bill on capital (gross ${(g * 100).toFixed(2)}%) but the 1-cycle net does not clear 12h labour at a capped ticket — watch, don't farm yet.`;
   }
   if (p.tvl_usd >= 1_000_000_000) {
     return `Diluted: ${fmtUsd(p.tvl_usd)} TVL spreads a 20% drop so thin that gross ${(g * 100).toFixed(2)}% cannot clear the 4.5% T-bill, whatever the odds.`;
@@ -1167,12 +1346,12 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
   const scored = scoreCandidates(cands, valueFit, oddsFit, oddsW, famOf);
   const boardScored = selectBoard(scored, needEarly);
   const sBase = FARM.sBase;
-  const counts = { farm12: 0, conditional: 0, marginal: 0, skip: 0, netPositive: 0 };
+  const counts = { fast12: 0, cycleplus: 0, watch: 0, skip: 0, netPositive: 0 };
   for (const sc of boardScored) {
     const e = farmEcon(sc.p, sc.implied, sc.pToken, peerOdds12m(sc.p, oddsFit, oddsW, famOf), sBase);
-    if (e.verdict === 'FARM (12M)') counts.farm12++;
-    else if (e.verdict === 'CONDITIONAL') counts.conditional++;
-    else if (e.verdict === 'MARGINAL') counts.marginal++;
+    if (e.verdict === 'FAST-12M') counts.fast12++;
+    else if (e.verdict === 'CYCLE+') counts.cycleplus++;
+    else if (e.verdict === 'WATCH') counts.watch++;
     else counts.skip++;
     if (e.netUsd > 0) counts.netPositive++;
   }
@@ -1341,8 +1520,8 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
       }
       return {
         s_base: sBase, ticket_usd: FARM.ticketUsd,
-        farm12: counts.farm12, conditional: counts.conditional,
-        marginal: counts.marginal, skip: counts.skip,
+        fast12: counts.fast12, cycleplus: counts.cycleplus,
+        watch: counts.watch, skip: counts.skip,
         skip_tvl: rows.filter((r) => r.display_verdict === 'SKIP · TVL').length,
         net_positive: counts.netPositive, stress_max_g: maxG,
       };
