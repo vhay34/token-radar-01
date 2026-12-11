@@ -1,5 +1,4 @@
-// Token Radar dashboard: focal cover, honest-precision deltas.
-// Bands: top bar + tabs, KPI cards, ribbon, hero + runners-up, board.
+// Token Radar dashboard.
 // One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
 // Conditional multi-year cycle net at ever-TGE odds, less 4.5% 1yr
 // carry + $300 labour charged once (not a 1Y return). Tiers: FARM (12M) / CONDITIONAL / MARGINAL / SKIP.
@@ -31,7 +30,7 @@
   var BASE_HOURS = 12, WAGE = 25;
   function netHr(net) { return Math.round(net / BASE_HOURS); }
   function signed(n) { return (n < 0 ? '-$' : '+$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
-  function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + '/h'; }
+  function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + ' per labor hour'; }
 
   // ---- closed-form economics (mirrors lib/model.ts farmEcon + What-If) ----
   var K_STOPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
@@ -191,7 +190,7 @@
       ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
       '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
       signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net at ever-TGE odds (not 1Y) vs ' +
-      approx(d0.net12) + ' at 12m odds — separate scenarios, not an average · odds ' +
+      approx(d0.net12) + ' at 12m odds — separate scenarios · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
       (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y</span></div>' +
       '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
