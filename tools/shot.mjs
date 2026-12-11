@@ -2,6 +2,8 @@
 // three screenshots the entry needs: board, detail view, filtered view.
 // Run from the repo root: node tools/shot.mjs
 //
+// v3.7: default view is By Yield, so the first row is the top farm action
+// (metalx-swap); the watchlist view's first row by net yield is lofty.
 // v3.3 fix: the filtered shot pins the dossier to a watchlist row
 // (#scope=watchlist&row=steakhouse). A bare #scope=watchlist deep link is
 // silently reset to All 200 on load: the init code selects the default
@@ -26,17 +28,24 @@ const shots = [
   {
     name: 'board.png',
     url: base,
-    expect: { scope: 'all', rows: 200, dossier: 'Byreal', firstSlug: 'sentora-curator' },
+    expect: { scope: 'all', rows: 200, dossier: 'MetalX Swap', firstSlug: 'metalx-swap' },
   },
   {
     name: 'detail.png',
     url: `${base}#row=veda`,
-    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'sentora-curator' },
+    expect: { scope: 'all', rows: 200, dossier: 'Veda', firstSlug: 'metalx-swap' },
   },
   {
     name: 'filtered.png',
     url: `${base}#scope=watchlist&row=steakhouse-financial`,
-    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'steakhouse-financial' },
+    expect: { scope: 'watchlist', rows: 40, dossier: 'Steakhouse', firstSlug: 'lofty' },
+  },
+  {
+    // v3.5 pixel gate: same board view at the narrower 1280x800 viewport.
+    name: 'board-1280.png',
+    url: base,
+    viewport: { width: 1280, height: 800 },
+    expect: { scope: 'all', rows: 200, dossier: 'MetalX Swap', firstSlug: 'metalx-swap' },
   },
 ];
 
@@ -45,7 +54,7 @@ try {
   for (const s of shots) {
     // A fresh page per shot: same-document hash navigation does not reload, so a
     // reused page would render the first view three times.
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: s.viewport ?? { width: 1440, height: 900 } });
     await page.goto(s.url, { waitUntil: 'load' });
     await page.waitForSelector('#rows tr[data-slug]', { timeout: 15000 });
     await page.waitForTimeout(600);
@@ -71,6 +80,28 @@ try {
       throw new Error(`${s.name}: pre-capture check failed — ${bad.join('; ')}`);
     }
     console.log(`${s.name}: verified scope=${s.expect.scope} rows=${check.rowCount} first=${check.firstSlug} dossier="${check.dossier.trim()}"`);
+    // Layout metrics for the pixel gate (overflow / visible rows / What-If).
+    const layout = await page.evaluate(() => {
+      const de = document.documentElement;
+      const tbl = document.querySelector('table');
+      const rows = [...document.querySelectorAll('#rows tr[data-slug]')];
+      const vh = window.innerHeight;
+      const visibleRows = rows.filter((r) => {
+        const b = r.getBoundingClientRect();
+        return b.top < vh && b.bottom > 0 && b.height > 0;
+      }).length;
+      const sliders = [...document.querySelectorAll('#dossier input[type="range"]')].map((el) => {
+        const b = el.getBoundingClientRect();
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom), inView: b.top >= 0 && b.bottom <= vh };
+      });
+      return {
+        inner: [window.innerWidth, vh],
+        docScrollW: de.scrollWidth, docClientW: de.clientWidth,
+        tableScrollW: tbl ? tbl.scrollWidth : null, tableClientW: tbl ? tbl.clientWidth : null,
+        visibleRows, sliders,
+      };
+    });
+    console.log(`${s.name}: layout ${JSON.stringify(layout)}`);
     const out = join(root, 'screenshots', s.name);
     await page.screenshot({ path: out });
     const bytes = statSync(out).size;
