@@ -2,7 +2,12 @@ name: screenshots
 on: workflow_dispatch
 jobs:
   shot:
-    runs-on: ubuntu-latest
+    # Pinned to 24.04: on ubuntu-latest (26.04 "resolute") `playwright install
+    # --with-deps chromium` fails — Playwright's dep list still references
+    # packages removed from 26.04 (fonts-freefont-ttf, fonts-unifont,
+    # xfonts-cyrillic, xfonts-scalable, fonts-ipafont-gothic,
+    # fonts-wqy-zenhei, fonts-tlwg-loma-otf). 24.04 has them all.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
