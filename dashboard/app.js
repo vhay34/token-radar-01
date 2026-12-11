@@ -315,7 +315,7 @@
       '<ol class="farmsteps">' + row.farm_steps.map(function (s) {
         return '<li>' + esc(s) + '</li>';
       }).join('') + '</ol></details>' +
-      '<div class="whatif"><div class="wi-head"><h3>What-If — recompute live (p fixed)</h3><button id="wi-reset">Reset</button></div>' +
+      '<div class="whatif"><div class="wi-head"><h3>What-If — recompute live (ever p fixed)</h3><button id="wi-reset">Reset</button></div>' +
       '<div class="sliders">' +
       '<label>Airdrop share s <span class="val" id="wi-slab"></span><input type="range" id="wi-s" min="5" max="35" step="1" value="20"></label>' +
       '<label>TVL shock k <span class="val" id="wi-klab"></span><input type="range" id="wi-k" min="0" max="7" step="1" value="3"></label>' +
@@ -330,7 +330,7 @@
       $('wi-tlab').textContent = state.wi.T.toFixed(2) + 'y';
       var wiNetHr = Math.round(m.net / BASE_HOURS);
       var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
-      $('wi-out').innerHTML = '<span>Cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> · ' + signedHr(wiNetHr) +
+      $('wi-out').innerHTML = '<span>Ever-odds cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> · ' + signedHr(wiNetHr) +
         ' net</span>' + verdictPill(m.badge) + '<span class=wi-sub>Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
         '% · $' + wiPreLaborHr + ' per labor hour pre-labor</span>';
     }
