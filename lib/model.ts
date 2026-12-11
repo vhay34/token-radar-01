@@ -1,4 +1,7 @@
-// Token Radar v4.0 — "radar-4.0-evidence" (Gemini R17 spec, 2026-12-11).
+// Token Radar v4.3 — "radar-4.3-focal" (Gemini R20 spec, 2026-12-11).
+//   v4.0 evidence backbone + focal cover; R20 challengers (L1/knot/sim
+//   value, tvlAge/singleChain/stack odds) all rejected strict gates,
+//   engine unchanged. Temporal WF + challengers in Model Audit.
 //   Evidence-first cover; engine upgrades admitted only through strict
 //   grouped-CV gates (AUC up AND Brier down for odds; log-RMSE AND median
 //   multiplicative miss down for value). Value: size-only TVL power law —
@@ -36,7 +39,7 @@
 
 import { createHash } from 'node:crypto';
 
-export const MODEL_VERSION = 'radar-4.0-evidence';
+export const MODEL_VERSION = 'radar-4.3-focal';
 
 export interface ProtocolRow {
   slug: string;
@@ -146,6 +149,8 @@ export interface ModelAudit {
     coverage50: number; coverage80: number;
     logo_groups: number;
     walk_forward: { n: number; locked: number; starter: number };
+    wf_expanding: { n: number; med_miss: number; log_rmse: number };
+    challengers: { label: string; med_miss: number; log_rmse: number; wf_miss: number; kept: boolean }[];
     cv5: { wins: number; folds: { fold: number; locked: number; starter: number; win: boolean }[] };
   };
   odds: {
@@ -160,6 +165,8 @@ export interface ModelAudit {
     clamped_p12: number;
     stepwise: { label: string; auc: number; brier: number; kept: boolean }[];
     features: string[];
+    wf: { n: number; auc: number; brier: number; ece5: number };
+    challengers: { label: string; auc: number; brier: number; ece5: number; wf_brier: number; kept: boolean }[];
   };
   bootstrap: { b: number; seed: number; top20_median_width: number; all_median_width: number; max_width: number; wide_count: number };
   farm: { s_base: number; ticket_usd: number; farm12: number; conditional: number; marginal: number; skip: number; skip_tvl: number; net_positive: number; stress_max_g: number };
@@ -171,6 +178,7 @@ export interface ModelAudit {
     pretoken_excluded: number; excluded_category: number; excluded_versioned: number;
     excluded_sibling: number; excluded_name: number;
     never_ranked_top: { name: string; category: string; tvl_usd: number }[];
+    checksum: string;
   };
   exclusions: { excluded_categories: string[]; sibling_rejected: string };
 }
@@ -595,6 +603,80 @@ export function auditModel(peers: ProtocolRow[]): ModelAudit['value'] {
     if (e1 < e0) wins++;
     return { fold: f, locked: e1, starter: e0, win: e1 < e0 };
   });
+
+  // R20 challengers + expanding temporal walk-forward (audit only).
+  // Gate: LOGO miss -0.05 AND log-RMSE <= production AND WF miss <=
+  // production WF + 0.10. All three failed; production stays size-only.
+  type ValPred = (tr: ProtocolRow[], te: ProtocolRow[]) => number[];
+  const lt = (p: ProtocolRow) => Math.log(p.tvl_usd);
+  const lm = (p: ProtocolRow) => Math.log(p.mcap_usd!);
+  const wls2 = (tr: ProtocolRow[], wts: number[]) => {
+    const sw = wts.reduce((a, v) => a + v, 0);
+    const mx = tr.reduce((a, p, i) => a + wts[i]! * lt(p), 0) / sw;
+    const my = tr.reduce((a, p, i) => a + wts[i]! * lm(p), 0) / sw;
+    let sxy = 0; let sxx = 0;
+    tr.forEach((p, i) => { sxy += wts[i]! * (lt(p) - mx) * (lm(p) - my); sxx += wts[i]! * (lt(p) - mx) ** 2; });
+    const beta = sxy / sxx;
+    return { alpha: my - beta * mx, beta };
+  };
+  const valPreds: Record<string, ValPred> = {
+    prod: (tr, te) => { const f = fitModel(tr); return te.map((p) => valuePred(p, f, LOCKED_VALUE_OPTS)); },
+    l1: (tr, te) => {
+      let w = wls2(tr, tr.map(() => 1));
+      for (let it = 0; it < 200; it++) {
+        const wts = tr.map((p) => 1 / Math.max(Math.abs(lm(p) - (w.alpha + w.beta * lt(p))), 0.01));
+        const w2 = wls2(tr, wts);
+        if (Math.max(Math.abs(w2.alpha - w.alpha), Math.abs(w2.beta - w.beta)) < 1e-10) { w = w2; break; }
+        w = w2;
+      }
+      return te.map((p) => Math.exp(w.alpha + w.beta * lt(p)));
+    },
+    knot: (tr, te) => {
+      const knot = median(tr.map(lt));
+      const X = tr.map((p) => [1, lt(p), Math.max(0, lt(p) - knot)]);
+      const y = tr.map(lm);
+      const A = [[0,0,0],[0,0,0],[0,0,0]]; const b = [0,0,0];
+      X.forEach((row, i) => { for (let j = 0; j < 3; j++) { b[j]! += row[j]! * y[i]!; for (let k2 = 0; k2 < 3; k2++) A[j]![k2]! += row[j]! * row[k2]!; } });
+      const w = solveLinear(A, b);
+      return te.map((p) => Math.exp(w[0]! + w[1]! * lt(p) + w[2]! * Math.max(0, lt(p) - knot)));
+    },
+    sim: (tr, te) => te.map((p) => {
+      const items = tr.map((q) => ({
+        lr: lm(q) - lt(q),
+        w: Math.exp(-0.5 * ((lt(p) - lt(q)) / 1.0) ** 2) * ((q.category ?? 'Unknown') === (p.category ?? 'Unknown') ? 2 : 1),
+      })).sort((a, b) => a.lr - b.lr);
+      const total = items.reduce((a, x) => a + x.w, 0);
+      let cum = 0; let med = items[items.length - 1]!.lr;
+      for (const x of items) { cum += x.w; if (cum >= total / 2) { med = x.lr; break; } }
+      return p.tvl_usd * Math.exp(med);
+    }),
+  };
+  const wfOf = (f: ValPred) => {
+    const datedW = peers.filter((p) => p.listed_at !== null)
+      .sort((a, b) => (a.listed_at! < b.listed_at! ? -1 : a.listed_at! > b.listed_at! ? 1 : a.slug < b.slug ? -1 : 1));
+    const n = datedW.length; const preds: number[] = []; const test: ProtocolRow[] = [];
+    for (const [loQ, hiQ] of [[0.5,0.6],[0.6,0.7],[0.7,0.8],[0.8,0.9],[0.9,1.0]] as const) {
+      const lo = Math.floor(n * loQ); const hi = hiQ < 1 ? Math.floor(n * hiQ) : n;
+      preds.push(...f(datedW.slice(0, lo), datedW.slice(lo, hi)));
+      test.push(...datedW.slice(lo, hi));
+    }
+    const r = test.map((q, i) => Math.log(q.mcap_usd! / preds[i]!));
+    return { n: test.length, med_miss: median(r.map((x) => Math.exp(Math.abs(x)))),
+      log_rmse: Math.sqrt(r.reduce((a, x) => a + x * x, 0) / r.length) };
+  };
+  const wfExpanding = wfOf(valPreds.prod!);
+  const valChallengers = [
+    ['L1 / quantile (median) regression', 'l1'],
+    ['1-knot piecewise lnTVL', 'knot'],
+    ['Similarity-weighted comp median', 'sim'],
+  ].map(([label, kind]) => {
+    const f = valPreds[kind]!;
+    const loo = peers.map((p, i) => f(peers.filter((_, j) => j !== i), [p])[0]!);
+    const m = valMetrics(loo);
+    const wf = wfOf(f);
+    return { label: label!, med_miss: m.med_miss, log_rmse: m.log_rmse, wf_miss: wf.med_miss,
+      kept: m.med_miss <= sizeM.med_miss - 0.05 && m.log_rmse <= sizeM.log_rmse && wf.med_miss <= wfExpanding.med_miss + 0.10 };
+  });
   return {
     alpha: fit.alpha, beta: fit.beta, k: fit.k, median_7d: fit.median7d, median_age_days: fit.medianAge,
     loo_med_ape: looMed, loo_mean_ape: looMean, factor_error: median(factors),
@@ -611,6 +693,8 @@ export function auditModel(peers: ProtocolRow[]): ModelAudit['value'] {
     coverage80: cov80 / peers.length,
     logo_groups: logoGroups,
     walk_forward: { n: teW.length, locked: wfLocked, starter: wfStarter },
+    wf_expanding: wfExpanding,
+    challengers: valChallengers,
     cv5: { wins, folds: foldRows },
   };
 }
@@ -692,6 +776,8 @@ function oddsRawFeatures(
     chainHHI: p.chains.length ? 1 / p.chains.length : 1,
     logFam: Math.log(famOf.get(rootOf(p.name)) ?? 1),
     wins7: clamp(p.change_7d ?? 0, -30, 30) / 30,
+    tvlAge: (Math.log(p.tvl_usd) * la) / 10,
+    singleChain: p.chains.length <= 1 ? 1 : 0,
   };
 }
 
@@ -947,6 +1033,35 @@ export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
       n_pos: idx.reduce((s, i) => s + main.labels[i]!, 0),
     });
   }
+
+  // R20 odds challengers + expanding temporal WF (audit only). Gate:
+  // AUC +0.003 AND Brier -0.002 AND ECE <= 0.030 AND WF Brier <=
+  // production WF + 0.002. All failed; production spec unchanged.
+  const wfOdds = (spec: OddsSpec) => {
+    const datedO = elig.filter((p) => p.listed_at !== null)
+      .sort((a, b) => (a.listed_at! < b.listed_at! ? -1 : a.listed_at! > b.listed_at! ? 1 : a.slug < b.slug ? -1 : 1));
+    const n = datedO.length; const preds: number[] = []; const ys: number[] = [];
+    for (const [loQ, hiQ] of [[0.5,0.6],[0.6,0.7],[0.7,0.8],[0.8,0.9],[0.9,1.0]] as const) {
+      const lo = Math.floor(n * loQ); const hi = hiQ < 1 ? Math.floor(n * hiQ) : n;
+      const tr = datedO.slice(0, lo); const te = datedO.slice(lo, hi);
+      const { fit, w: ww } = fitOdds(tr, undefined, famOf, spec);
+      for (const p of te) { preds.push(clamp(oddsRaw(p, fit, ww, famOf), 0, 1)); ys.push(hasRecord(p) ? 1 : 0); }
+    }
+    const m = cvMetrics(ys, preds);
+    return { n: ys.length, auc: m.auc, brier: m.brier, ece5: m.ece5 };
+  };
+  const oddsWf = wfOdds(ODDS_SPEC);
+  const oddsChallengers = [
+    ['+ lnTVL x lnAge interaction', [...ODDS_SPEC.features, 'tvlAge']],
+    ['+ single-chain indicator', [...ODDS_SPEC.features, 'singleChain']],
+    ['+ interaction + single-chain', [...ODDS_SPEC.features, 'tvlAge', 'singleChain']],
+  ].map(([label, features]) => {
+    const spec: OddsSpec = { features: features as string[], mCat: ODDS_M };
+    const r = runGroupedCv(elig, 5, famOf, spec).agg;
+    const wf = wfOdds(spec);
+    return { label: label as string, auc: r.auc, brier: r.brier, ece5: r.ece5, wf_brier: wf.brier,
+      kept: r.auc >= main.agg.auc + 0.003 && r.brier <= main.agg.brier - 0.002 && r.ece5 <= 0.030 && wf.brier <= oddsWf.brier + 0.002 };
+  });
   const pbar = meanOf(main.labels);
   return {
     weights: w, lambda: ODDS_LAMBDA, m: ODDS_M,
@@ -961,6 +1076,8 @@ export function auditOdds(prots: ProtocolRow[]): ModelAudit['odds'] {
     clamped_p12: 0, // filled by buildRadar from the board rows
     stepwise,
     features: ODDS_SPEC.features,
+    wf: oddsWf,
+    challengers: oddsChallengers,
   };
 }
 
@@ -1317,6 +1434,17 @@ export function buildRadar(prots: ProtocolRow[], watchlist: string[]): BuildResu
     excluded_sibling: exclReasonCount('sibling'),
     excluded_name: exclReasonCount('custody'),
     never_ranked_top: neverRankedTop,
+    checksum: (() => {
+      const byBucket = new Map<string, string[]>();
+      for (const p of prots) {
+        const [bucket] = ledgerOf(p);
+        if (!byBucket.has(bucket)) byBucket.set(bucket, []);
+        byBucket.get(bucket)!.push(p.slug);
+      }
+      const payload = [...byBucket.keys()].sort()
+        .map((b) => `${b}:${byBucket.get(b)!.sort().join(',')}`).join('\n');
+      return createHash('sha256').update(payload).digest('hex');
+    })(),
   };
   const audit: ModelAudit = {
     value: {

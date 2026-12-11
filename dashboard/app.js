@@ -1,6 +1,6 @@
-// Token Radar v4.0 dashboard: evidence-first cover, no network, no fetch.
-// Bands: top bar + tabs, 6 evidence cards, accounting/stepwise ribbon,
-// dual-leader hero (EV anchor + top-4 yield), sort/filter, board + dossier.
+// Token Radar v4.3 dashboard: v4.0 evidence backbone, focal cover.
+// Bands: top bar + tabs, 4 KPI cards, accounting/stepwise ribbon,
+// single hero action panel + runners-up, sort/filter, board + dossier.
 // Board.json ranks By EV (if-launched x peer odds); default view By EV.
 // One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
 // 1-cycle net at ever-TGE odds minus 1yr 4.5% T-bill + 12h labor (not
@@ -102,21 +102,16 @@
   $('evidence').innerHTML =
     evCard('OOS VALUATION MISS', '×' + sizeStep.med_miss.toFixed(2),
       'LOGO median vs flat ×' + V.flat_med_miss.toFixed(2) + ' · ρ ' + sizeStep.rho.toFixed(2) + ' (N=' + V.n_fit + ')') +
-    evCard('RANGE HONESTY', Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '%',
-      'measured OOS in 50/80 conformal bands (N=' + V.n_fit + ')') +
-    evCard('TOKEN ODDS BRIER/AUC', cv.brier.toFixed(3) + '<span class="unit"> / </span>' + cv.auc.toFixed(3),
-      'base ' + O.null_brier.toFixed(3) + ' · BSS +' + (cv.bss * 100).toFixed(1) + '% · ECE ' + cv.ece5.toFixed(3) +
-      ' · placebo ' + O.placebo.auc_mean.toFixed(3)) +
-    evCard('TERMS SURVIVED', '1<span class="unit"> value · </span>6<span class="unit"> odds</span>',
-      'strict grouped-CV gate · 0 leak · placebo rejected') +
-    '<div class="ev-card"><div class="lab">758 PROTOCOL LEDGER</div><div class="val">758<span class="unit"> → </span>' +
-      AC.board + '<span class="unit"> board</span></div><div class="sub">' + AC.priced + ' priced · ' +
-      AC.unpriced_record + ' unpriced · ' + AC.pretoken_excluded + ' excl.</div><div class="segbar">' +
+    evCard('CONFORMAL COVERAGE', Math.round(V.coverage50 * 100) + '%/' + Math.round(V.coverage80 * 100) + '%',
+      'measured OOS in 50/80 bands (N=' + V.n_fit + ')') +
+    evCard('TOKEN ODDS AUC · ECE', cv.auc.toFixed(3) + '<span class="unit"> · </span>' + cv.ece5.toFixed(3),
+      'Brier ' + cv.brier.toFixed(3) + ' vs base ' + O.null_brier.toFixed(3) + ' · BSS +' + (cv.bss * 100).toFixed(1) +
+      '% · placebo ' + O.placebo.auc_mean.toFixed(3)) +
+    '<div class="ev-card"><div class="lab">758 LEDGER · STRICT 12M</div><div class="val">758<span class="unit"> → </span>' +
+      AC.board + '<span class="unit"> board · </span>' + A.farm.farm12 + '/' + D.rows.length + '<span class="unit"> 12m</span></div><div class="sub">' +
+      A.farm.marginal + ' marginal · ' + A.farm.skip + ' skip · ' + A.farm.net_positive + ' net-positive ever-odds</div><div class="segbar">' +
       seg(AC.board, '#3fb950') + seg(AC.priced, '#58a6ff') + seg(AC.unpriced_record, '#d29922') +
-      seg(AC.pretoken_excluded, '#8b949e') + '</div></div>' +
-    evCard('WORTH FARMING ($25K)', A.farm.farm12 + '<span class="unit"> 12M · </span>' + A.farm.conditional +
-      '<span class="unit"> cond · </span>' + A.farm.marginal,
-      'marginal · ' + A.farm.skip + ' skip · ' + A.farm.net_positive + ' net-positive ever-odds');
+      seg(AC.pretoken_excluded, '#8b949e') + '</div></div>';
 
   var never = AC.never_ranked_top.slice(0, 3).map(function (n) {
     return esc(n.name) + ' ' + compact(n.tvl_usd);
@@ -126,12 +121,13 @@
     (AC.watchlist + AC.early_sel) + ' + ' + AC.off_list + ' off-list) · <b>' + AC.priced_fit + ' priced</b> fit +' +
     AC.priced_excluded + ' mcap≤0 · <b>' + AC.unpriced_record + ' unpriced</b> record · <b>' +
     AC.pretoken_excluded + ' excluded</b> (' + AC.excluded_category + ' category, ' + AC.excluded_versioned + ' versioned)<br>' +
-    'Never ranked (set-aside categories): ' + never + '</div>' +
+    'Never ranked: ' + never + ' · sha256 ' + AC.checksum.slice(0, 8) + '…</div>' +
     '<div class="side right"><b>Stepwise OOS:</b> value flat ×' + V.flat_med_miss.toFixed(2) +
     ' → <span class="ok">+size ×' + sizeStep.med_miss.toFixed(2) + ' ✓</span> → category/growth/age/chains <span class="no">✗</span> (placebo ✗)<br>' +
     'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
     ' ✓</span> → <span class="ok">+7d ' + cv.auc.toFixed(3) + ' ✓</span> · bands P25–P75 ' +
-    V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× · <a href="#tab=audit" id="ribbon-audit">audit</a></div>';
+    V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '×<br>' +
+    'Temporal WF audit (value n=' + V.wf_expanding.n + ' · odds n=' + O.wf.n + ') → <a href="#tab=audit" id="ribbon-audit">Model Audit</a></div>';
   $('ribbon-audit').addEventListener('click', function (e) { e.preventDefault(); showTab('audit'); });
 
   // ---- tabs ----
@@ -146,7 +142,7 @@
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
 
-  // ---- dual-leader hero: EV anchor + top-4 yield ----
+  // ---- single hero action panel (65%) + runners-up (35%) ----
   var evLeader = D.rows[0];
   var yieldTop = D.rows.filter(function (r) { return r.econ.netUsd > 0; })
     .sort(function (a, b) { return b.econ.netUsd - a.econ.netUsd || b.econ.yDrop - a.econ.yDrop || b.ev_usd - a.ev_usd; })
@@ -156,35 +152,42 @@
     .map(function (r, i) { return [r.slug, i + 1]; }));
   var topAction = yieldTop[0];
   function k1(n) { return '$' + (n / 1000).toFixed(1) + 'K'; }
+  // Uniform horizon label, no special-casing: cycle-positive but
+  // 12m-negative rows are MARGINAL · CYCLE everywhere they appear.
+  function cycleLabel(r) {
+    return diag(r).net12 < 0 && r.econ.netUsd > 0 ? 'MARGINAL · CYCLE' : badgeLabel(r.display_verdict);
+  }
   var heroHead = '';
   if (topAction) {
-    var dep0 = topAction.econ.deployUsd;
-    var tbill = Math.max(0, 25000 - dep0);
-    heroHead = '<div class="hero-head"><h2>EV Leader vs $25K Yield</h2><span class="split-line">' +
-      'Capital-aware split: <b>' + esc(evLeader.name) + '</b> leads EV (CI [' + evLeader.rank_lo + '–' + evLeader.rank_hi +
-      ']) but is ' + badgeLabel(evLeader.display_verdict) + ' at $25K — deploy <b>' + k1(dep0) + '</b> to <b>' +
-      esc(topAction.name) + '</b> (' + signed(topAction.econ.netUsd) + ' cycle)' +
-      (tbill > 0 ? ' + <b>' + k1(tbill) + '</b> T-bills (0.25% TVL cap)' : '') +
-      ' · ' + A.farm.farm12 + '/' + D.rows.length + ' pass strict 12m</span></div>';
+    heroHead = '<div class="hero-head"><h2>$25K Action vs EV Leader</h2><span class="split-line">' +
+      A.farm.farm12 + '/' + D.rows.length + ' pass strict 12m · ' + A.farm.marginal +
+      ' marginal · cycle nets at ever odds, 12m odds shown first</span></div>';
   }
-  var anchorCard = '<div class="fn-card anchor" data-slug="' + esc(evLeader.slug) + '">' +
-    '<div class="l1">#1 EV ' + esc(evLeader.name) + ' <span class="tag">EV LEADER</span></div>' +
-    '<div class="l2"><span class="kpi">' + compact(evLeader.ev_usd) + '</span><span class="netlab"> EV · CI [' +
-    evLeader.rank_lo + '–' + evLeader.rank_hi + ']</span></div>' +
-    '<div class="l3">TVL ' + compact(evLeader.tvl_usd) + ' · odds ' + (evLeader.p_12m * 100).toFixed(0) + '%/' +
-    (evLeader.peer_odds * 100).toFixed(0) + '% · net ' + signed(evLeader.econ.netUsd) + '</div></div>';
-  $('hero').innerHTML = heroHead + '<div class="hero-cards">' + anchorCard +
-    yieldTop.map(function (r, i) {
+  var heroPanel = '';
+  if (topAction) {
+    var r0 = topAction, d0 = diag(r0);
+    var dep0 = r0.econ.deployUsd, tb0 = Math.max(0, 25000 - dep0);
+    heroPanel = '<div class="fn-card hero-main" data-slug="' + esc(r0.slug) + '">' +
+      '<div class="l1">Deploy <b>' + k1(dep0) + '</b> to <b>' + esc(r0.name) + '</b>' +
+      (tb0 > 0 ? ' + <b>' + k1(tb0) + '</b> T-bills' : '') +
+      ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
+      '<div class="l2"><span class="kpi">' + signed(r0.econ.netUsd) + '</span> <span class="hr">· ' +
+      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net · odds ' +
+      (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
+      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · stress12 ' + signed(d0.net12) + '</span></div>' +
+      '<div class="l3">EV ' + compact(r0.ev_usd) + ' (P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
+      compact(r0.ev_usd * V.loo_band.p75) + ') · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
+      ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div></div>';
+  }
+  var runners = '<div class="runners">' + yieldTop.slice(1, 4).map(function (r, i) {
       var rd = diag(r);
-      return '<div class="fn-card" data-slug="' + esc(r.slug) + '"><div class="l1">#' + (i + 1) + ' YIELD ' + esc(r.name) +
-        (i === 0 ? ' <span class="tag">TOP ACTION</span>' : '') + '</div>' +
-        '<div class="l2"><span class="kpi">' + signed(r.econ.netUsd) + '</span> <span class="hr">· ' +
-        signedHr(netHr(r.econ.netUsd)) + '</span><span class="netlab"> net · ' + (r.p_12m * 100).toFixed(0) +
-        '%/' + (r.peer_odds * 100).toFixed(0) + '%</span></div>' +
-        '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + (rd.tbe ? rd.tbe.toFixed(1) : '—') +
-        'y · ' + badgeLabel(r.display_verdict) + '</div></div>';
+      return '<div class="run-row" data-slug="' + esc(r.slug) + '"><span class="run-name">#' + (i + 2) + ' ' +
+        esc(r.name) + '</span><span class="run-net">' + signed(r.econ.netUsd) + '</span>' +
+        '<span class="run-sub">' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) +
+        '% · BE ≤' + (rd.tbe ? rd.tbe.toFixed(1) : '—') + 'y · ' + cycleLabel(r) + '</span></div>';
     }).join('') + '</div>';
-  document.querySelectorAll('#hero .fn-card').forEach(function (c) {
+  $('hero').innerHTML = heroHead + '<div class="hero-cards">' + heroPanel + runners + '</div>';
+  document.querySelectorAll('#hero [data-slug]').forEach(function (c) {
     c.addEventListener('click', function () { select(c.getAttribute('data-slug')); });
   });
 
@@ -441,6 +444,27 @@
     '<tr><td>' + verdictPill('SKIP') + '</td><td class="num">' + (A.farm.skip - A.farm.skip_tvl) + '</td><td>Gross ≤ 4.5% — fails the T-bill hurdle on capital alone. Watch, don’t farm.</td></tr>' +
     '<tr><td>' + verdictPill('SKIP · TVL') + '</td><td class="num">' + A.farm.skip_tvl + '</td><td>Display variant of SKIP at TVL ≥ $1B: dilution alone blocks the farm. Counts as SKIP (' + A.farm.skip + ' total).</td></tr>' +
     '</tbody></table>' +
+    '<h2>Temporal walk-forward (expanding, dated rows)</h2><p class="note">Train on earlier listings, test on later blocks (50–100% quantiles). ' +
+    'Value: median miss ×' + V.wf_expanding.med_miss.toFixed(2) + ', log-RMSE ' + V.wf_expanding.log_rmse.toFixed(3) +
+    ' (n=' + V.wf_expanding.n + ') vs LOGO ×' + sizeStep.med_miss.toFixed(2) + '. Odds: AUC ' + O.wf.auc.toFixed(3) +
+    ', Brier ' + O.wf.brier.toFixed(3) + ', ECE ' + O.wf.ece5.toFixed(3) + ' (n=' + O.wf.n + ') vs grouped-CV AUC ' +
+    cv.auc.toFixed(3) + ' / Brier ' + cv.brier.toFixed(3) + '. Temporal drift and age censoring make WF the harsher read; ' +
+    'both are reported, neither is hidden.</p>' +
+    '<h2>Challengers — strict admission gate</h2><table class="audit-table"><thead><tr><th>Challenger</th><th>Grouped/LOGO</th><th>WF</th><th>Gate</th></tr></thead><tbody>' +
+    V.challengers.map(function (c) {
+      return '<tr><td>Value: ' + esc(c.label) + '</td><td class="num">×' + c.med_miss.toFixed(2) + ' / ' +
+        c.log_rmse.toFixed(3) + '</td><td class="num">×' + c.wf_miss.toFixed(2) + '</td><td>' +
+        (c.kept ? '<b>KEPT</b>' : 'rejected') + '</td></tr>';
+    }).join('') +
+    O.challengers.map(function (c) {
+      return '<tr><td>Odds: ' + esc(c.label) + '</td><td class="num">' + c.auc.toFixed(3) + ' / ' +
+        c.brier.toFixed(4) + '</td><td class="num">' + c.wf_brier.toFixed(4) + '</td><td>' +
+        (c.kept ? '<b>KEPT</b>' : 'rejected') + '</td></tr>';
+    }).join('') +
+    '<tr><td>Odds: OOF stack logistic + GBDT</td><td colspan="2">tested offline, no grouped gain</td><td>rejected</td></tr>' +
+    '</tbody></table><p class="note">Value gate: LOGO miss −0.05, log-RMSE no worse, WF miss within +0.10 of production. ' +
+    'Odds gate: AUC +0.003, Brier −0.002, ECE ≤ 0.030, WF Brier within +0.002. Ledger checksum sha256 ' +
+    AC.checksum.slice(0, 16) + '… over bucket:sorted-slugs.</p>' +
     '<h2>Fit details</h2><dl class="fit">' +
     '<dt>Value equation</dt><dd>ln(mcap) = ' + V.alpha.toFixed(4) + ' + ' + V.beta.toFixed(4) + ' · ln(TVL), size-only, N=' + V.n_fit + ' priced peers, LOGO groups ' + V.logo_groups + '</dd>' +
     '<dt>Odds features</dt><dd>' + O.features.join(', ') + ' · λ=' + O.lambda + ' · EB m=' + O.m + ' · weights [' +

@@ -16,10 +16,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .badge{font:10.5px ui-monospace,Menlo,Consolas,monospace;color:var(--teal);border:1px solid #2dd4bf44;border-radius:999px;padding:2px 9px}
 .view{padding:6px 20px 6px}
 .hidden{display:none}
-.evidence{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:74px;margin-bottom:6px}
+.evidence{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:74px;margin-bottom:6px}
 .ev-card{background:linear-gradient(180deg,#182233,#141b28);border:1px solid var(--line);border-top:2px solid var(--teal);border-radius:8px;padding:5px 10px;overflow:hidden;min-width:0}
 .ev-card .lab{font-size:9.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);white-space:nowrap}
-.ev-card .val{font-size:17px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-card .val{font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ev-card .val .unit{font-size:11px;color:var(--muted);font-weight:600}
 .ev-card .sub{font-size:10px;color:var(--muted);line-height:1.25}
 .segbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px}
@@ -36,7 +36,16 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .hero-head h2{margin:0;font-size:13.5px;white-space:nowrap}
 .hero-head .split-line{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hero-head .split-line b{color:var(--text)}
-.hero-cards{display:grid;grid-template-columns:1.18fr 1fr 1fr 1fr 1fr;gap:10px;margin-top:6px}
+.hero-cards{display:grid;grid-template-columns:65fr 35fr;gap:10px;margin-top:6px}
+.hero-main{border-color:#3fb95066;background:linear-gradient(180deg,#16241c,#141b28)}
+.hero-main .l1{font-size:15px}
+.hero-main .l2 .kpi{font-size:26px}
+.runners{display:flex;flex-direction:column;gap:6px}
+.run-row{display:flex;align-items:baseline;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden}
+.run-row:hover{border-color:var(--green)}
+.run-name{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.run-net{font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
+.run-sub{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .fn-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;height:92px;padding:9px 13px;cursor:pointer;min-width:0;overflow:hidden}
 .fn-card:hover{border-color:var(--green)}
 .fn-card.sel{border:2px solid var(--green);padding:8px 12px}
@@ -148,7 +157,8 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
   .kpi-grid .cell{line-height:1.35}
   .stress{padding:4px 8px;margin-top:6px}
   .peer-sum,.peer-caveat{font-size:11px;line-height:1.35}
-  .ev-card .val{font-size:15px}
+  .ev-card .val{font-size:19px}
+  .hero-main .l2 .kpi{font-size:22px}
 }
 @media (max-width:1100px){.valid{grid-template-columns:1fr}}
 @media (max-width:900px){.split{grid-template-columns:1fr;height:auto}.dossier{height:auto}.evidence{grid-template-columns:repeat(3,1fr);height:auto}}

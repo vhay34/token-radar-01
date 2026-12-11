@@ -98,7 +98,7 @@ try {
       });
       const wiOut = document.querySelector('#wi-out');
       const wiB = wiOut ? wiOut.getBoundingClientRect() : null;
-      const cards = [...document.querySelectorAll('#hero .fn-card')].map((el) => Math.round(el.getBoundingClientRect().height));
+      const cards = [...document.querySelectorAll('#hero .fn-card, #hero .run-row')].map((el) => Math.round(el.getBoundingClientRect().height));
       const kpi = document.querySelector('#hero .fn-card .kpi');
       const hero = document.querySelector('#hero .split-line');
       const status = document.querySelector('.topbar');
@@ -108,7 +108,7 @@ try {
       }));
       const ribbon = document.querySelector('#ribbon');
       const ribbonClip = ribbon ? [...ribbon.children].some((el) => el.scrollHeight > el.clientHeight + 1) : null;
-      const heroCardsClip = [...document.querySelectorAll('#hero .fn-card')].some((el) =>
+      const heroCardsClip = [...document.querySelectorAll('#hero .fn-card, #hero .run-row')].some((el) =>
         [...el.children].some((c) => c.scrollWidth > c.clientWidth + 1));
       const det = document.querySelector('#dossier details');
       const names = rows.slice(0, 14).map((r) => {
@@ -116,8 +116,10 @@ try {
         return p ? { name: p.textContent, truncated: p.scrollWidth > p.clientWidth + 1 } : null;
       }).filter(Boolean);
       const cellClips = rows.slice(0, 14).flatMap((r) => [...r.children].map((td, i) => ({ i, clip: td.scrollWidth > td.clientWidth + 1 })).filter((c) => c.clip).map((c) => c.i));
+      const tblBox = document.querySelector('.ledger');
       return {
         inner: [window.innerWidth, vh],
+        yTable: tblBox ? Math.round(tblBox.getBoundingClientRect().top) : null,
         docScrollW: de.scrollWidth, docClientW: de.clientWidth,
         tableScrollW: tbl ? tbl.scrollWidth : null, tableClientW: tbl ? tbl.clientWidth : null,
         visibleRows, sliders,
