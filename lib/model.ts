@@ -83,7 +83,7 @@ export interface FarmEcon {
   sBase: number;
   peerOdds: number;
   p12m: number;
-  yDrop: number; // g: expected 1-cycle gross return on deployed capital
+  yDrop: number; // g: expected gross conditional on ever-TGE (multi-year cycle)
   eDepositorUsd: number; // D * g
   netUsd: number;
   usdPerHr: number; // implied hourly wage D (g - r_f) / 12, vs $25/hr
@@ -1113,8 +1113,8 @@ export function ageCadence(age: number | null): string {
 }
 export function farmEcon(p: ProtocolRow, implied: number, peerOdds: number, p12m: number, sBase: number): FarmEcon {
   // One engine everywhere (R12 §1C): deploy D = min($25k, 0.25% of TVL);
-  // idle capital stays in T-bills (zero excess); g is the expected 1-cycle
-  // gross return at a 20% drop share; Net after 4.5% hurdle + $300 labour.
+  // idle capital stays in T-bills (zero excess); g is expected gross conditional on
+  // ever-TGE; cycle net after 4.5% 1yr carry + $300 labour charged once.
   const deploy = Math.min(FARM.ticketUsd, FARM.capFrac * p.tvl_usd);
   const g = (peerOdds * sBase * implied) / p.tvl_usd;
   const net = deploy * (g - FARM.tbillRate) - FARM.labourUsd;
@@ -1174,16 +1174,16 @@ export function farmSteps(p: ProtocolRow, implied: number, econ: FarmEcon, band:
     `${play.action} on ${cost.chain}. This is the category-native action for ${p.category ?? 'Unknown'} — generic deposits earn fewer points than the native path`,
     cost.gas, `${play.minutes} min`));
   steps.push(step(
-    `Audit carry: expected gross is ${(econ.yDrop * 100).toFixed(2)}% over a 1-year cycle at a ${Math.round(econ.sBase * 100)}% drop share (${fmtUsd(econ.eDepositorUsd)} on the ticket); 1-cycle net after the 4.5% T-bill and $300 labour is ${econ.netUsd < 0 ? '-' : ''}${fmtUsd(Math.abs(econ.netUsd))}, an implied $${econ.usdPerHr.toFixed(0)}/hr against a $25/hr reservation wage`,
+    `Audit carry: expected gross is ${(econ.yDrop * 100).toFixed(2)}% conditional on ever-TGE over a multi-year cycle at a ${Math.round(econ.sBase * 100)}% drop share (${fmtUsd(econ.eDepositorUsd)} on the ticket); conditional cycle net (not a 1Y return) after 4.5% 1yr carry + $300 labour charged once is ${econ.netUsd < 0 ? '-' : ''}${fmtUsd(Math.abs(econ.netUsd))}, an implied $${econ.usdPerHr.toFixed(0)}/hr against a $25/hr reservation wage`,
     0, '15 min'));
   steps.push(step(
-    `Maintain for 1 year on a ${ageCadence(age)} cadence inside the $300 labour budget (12 hrs @ $25/hr); log TVL, 7d and any token announcement each check`,
+    `Maintain to TGE or the break-even wait shown in the inspector, on a ${ageCadence(age)} cadence inside the $300 labour budget (12 hrs @ $25/hr); log TVL, 7d and any token announcement each check`,
     0, ageCadence(age)));
   steps.push(step(
     `Watch TVL dilution: gross yield falls as TVL rises; the break-even drop share today is ${(econ.sBreakeven * 100).toFixed(1)}% against the assumed ${Math.round(econ.sBase * 100)}% — if TVL growth pushes break-even well past that, halve the position or stop adding`,
     0, '10 min/week'));
   steps.push(step(
-    `Hard exit: withdraw everything if 7d falls to -35% or below, if TVL drops under $2M, or if no token announcement arrives within 1 year — do not average down into a dead farm`,
+    `Hard exit: withdraw everything if 7d falls to -35% or below, if TVL drops under $2M, or if no TGE arrives by the break-even wait shown in the inspector — do not average down into a dead farm`,
     cost.gas, '10 min'));
   steps.push(step(
     `At TGE, benchmark the launch MCap against the model 80% band ${fmtUsd(lo80)}-${fmtUsd(hi80)}; scale out above the 75th percentile ${fmtUsd(p75)} and keep at most 25% for a second listing wave`,

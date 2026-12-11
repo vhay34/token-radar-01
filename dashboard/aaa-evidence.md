@@ -4,9 +4,9 @@ A pre-token launch radar over the sealed 2026-11-14 snapshot: 758 protocols
 with at least $5M TVL. The board ranks 200 pre-token protocols by expected
 value (if-launched value x peer launch odds), shows what a $25K ticket
 actually earns farming each one, and states its own error bars on the cover.
-Every number below is computed at runtime from the snapshot by the model
-code; nothing is hard-coded per protocol, and the screenshots are renders of
-the same data the code writes (the cover strip carries the board sha256).
+Every number is computed at runtime from the snapshot; nothing is
+hard-coded per protocol, and screenshots render the same data (cover
+strip carries the board sha256).
 
 ## 1. A working radar — full accounting, watchlist covered
 
@@ -26,9 +26,8 @@ All 758 snapshot protocols land in exactly one bucket, shown in the
   never-ranked names (Binance CEX $116.1B TVL, OKX, Lido) are printed on the
   cover so the exclusion is auditable, not silent.
 
-Tabs: Radar (board + inspector), 758 Ledger (every protocol, one bucket),
-Live Comps (144 token-live peers with actual vs estimated mcap), Model
-Audit (stepwise gates, calibration, walk-forward, challengers, leakage).
+Tabs: Radar, 758 Ledger, Live Comps (144 peers, actual vs estimated),
+Model Audit (gates, calibration, walk-forward, challengers, leakage).
 
 ## 2. The model — value and odds, validated out-of-sample
 
@@ -40,9 +39,9 @@ flat median multiple; Spearman rho 0.40, 42% of peers inside a factor of 3.
 Stepwise admission (kept only if median miss AND log-RMSE both fall):
 shrunk category x3.74, 7d growth x3.44, age x3.41, chain count x3.67 and a
 shuffled-growth placebo x3.43 were all rejected — size is the only term
-that earns its place. Conformal bands from LOGO residuals cover 49% of
-peers in the stated 50% band (P25-P75 = 0.31x-4.20x of estimate) and 80%
-in the 80% band: the intervals are wide and honest, and the board draws
+that earns its place. Conformal bands from LOGO residuals: target 50/80 bands achieve
+49/80 coverage — 49% of peers in the 50% band (P25-P75 = 0.31x-4.20x)
+and 80% in the 80% band: the intervals are wide and honest, and the board draws
 them as range bars. The model ranks; it does not price.
 
 **Launch odds** are an L2 logistic model (lambda 0.25) on 502 DeFi-eligible
@@ -79,16 +78,16 @@ lnTVL x lnAge interaction AUC 0.797 (Brier gain too small), single-chain
 ## 3. Farm decisions — one engine, honest horizons
 
 Deploy D = min($25K, 0.25% of TVL); gross = p x 20% drop share x V / TVL;
-1-cycle net = gross - 4.5% T-bill carry - 12h x $25 labour ($300), never
-annualised. Tiers: FARM (12M) needs a positive net at 12-month odds —
+Conditional multi-year cycle net = gross - 4.5% 1yr T-bill carry -
+12h x $25 labour ($300), charged once; never annualised, not a 1Y return. Tiers: FARM (12M) needs a positive net at 12-month odds —
 **0 of 200 pass**, because the best 12m gross on the board is 4.35% against
 a 5.70% break-even at a full ticket; CONDITIONAL needs a 2-year carry
 survival (0); MARGINAL beats the T-bill on capital (32, of which 19 are
 net-positive at ever-odds); SKIP fails the hurdle (168, incl. 5 TVL-diluted
-giants). The cover action is the top cycle net, labelled MARGINAL - CYCLE
+giants). The cover action is the top conditional cycle net, labelled MARGINAL - CYCLE
 by a uniform rule (cycle-positive, 12m-negative), with its 12m stress loss
-printed next to the rounded cycle net: deploy $18.7K to Katana DEX plus
-$6.3K T-bills for ~+$750 per cycle at 22% 12m / 92% ever odds, break-even
+printed next to the rounded conditional cycle net: deploy $18.7K to Katana DEX plus
+$6.3K T-bills for ~+$750 conditional cycle net at 22% 12m / 92% ever odds, break-even
 wait <= 1.6y, 12m stress ~-$680, EV band P25-P75 $1.2M-$15.9M around
 $3.8M EV. The EV leader (Veda, $44.3M EV on $1.56B TVL) is shown beside it
 and marked TVL DILUTED at $25K: biggest expected value is not the best
@@ -104,14 +103,15 @@ the top action's plan in full:
    $6.3K in T-bills; split into 2 tranches on Ronin. Cost $0.20, 3 min.
 3. Provide liquidity in the deepest pool, hold the LP through the snapshot
    window — the category-native action for Dexs. Cost $0.20, 15 min.
-4. Audit carry: expected gross 10.14% over a 1-year cycle at 20% drop
-   share ($1.9K); net after T-bill and $300 labour ~+$750, about $88/hr
-   against a $25/hr reservation wage. Cost $0.00, 15 min.
-5. Maintain 1 year, monthly checks inside the $300 labour budget; log TVL,
-   7d change and any token announcement. Cost $0.00.
+4. Audit carry: expected gross 10.14% conditional on ever-TGE over a
+   multi-year cycle at 20% drop share ($1.9K); conditional cycle net
+   after 4.5% 1yr carry + $300 labour charged once ~+$750 (not a 1Y
+   return), about $88/hr vs $25/hr reservation wage. Cost $0.00, 15 min.
+5. Maintain to TGE or break-even wait (<=1.6y), monthly checks inside
+   the $300 labour budget; log TVL, 7d, token news. Cost $0.00.
 6. Watch dilution: break-even drop share is 12.0% vs the assumed 20%; if
    TVL growth pushes break-even well past that, halve or stop. 10 min/wk.
-7. Hard exit if 7d <= -35%, TVL < $2M, or no announcement within 1 year.
+7. Hard exit if 7d <= -35%, TVL < $2M, or no TGE by break-even wait.
    Cost $0.20, 10 min.
 8. At TGE, benchmark launch mcap against the 80% band $0.25M-$35.5M; scale
    out above the 75th percentile $17.3M, keep at most 25%. $0.20, 20 min.
@@ -123,7 +123,7 @@ watchlist, off-list, early), category, chain and search. Each row shows
 rank with a bootstrap 90% rank interval (joint value+odds refit, B=300;
 top-20 median width 8, full-board median 28 — the tail is direction, not
 precise rank), TVL and 7d change, 12m/ever odds, EV with P25-P75 range
-bar, cycle net, yield rank and verdict. The inspector recomputes economics
+bar, conditional cycle net, yield rank and verdict. The inspector recomputes economics
 live in a What-If (drop share, TVL shock, hold horizon) with the same
 closed form as the model code — parity diff 0 — and shows peer calibration,
 conformal EV range, stress nets and the farm plan. Deep links pin scope,
@@ -131,10 +131,9 @@ sort, row and tab.
 
 ## 5. Made, and honest about its limits
 
-Static page, no framework, no network; deterministic rebuilds are
-byte-identical. Limits stated on the page: ever-odds have no launch clock,
-value bands span an order of magnitude, walk-forward odds are weaker than
-grouped-CV, and no protocol clears a strict 12-month farm. What the radar
-claims is narrower and checkable: a complete 758-protocol accounting, a
-leak-free ranking whose error bars are measured out-of-sample, and farm
-arithmetic that shows its horizon instead of annualising it away.
+Static page, no framework/network; rebuilds byte-identical. Limits:
+ever-odds have no launch clock, value bands span an order of magnitude,
+walk-forward odds are weaker than grouped-CV, no protocol clears a
+strict 12-month farm. Claims are narrower and checkable: complete
+758 accounting, leak-free ranking with OOS-measured error bars, farm
+arithmetic showing its horizon instead of annualising it away.
