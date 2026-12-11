@@ -88,7 +88,7 @@ giants). The cover action is the top conditional cycle net, labelled MARGINAL - 
 by a uniform rule (cycle-positive, 12m-negative): deploy $18.7K to Katana DEX plus
 $6.3K T-bills. Two separate horizon scenarios of one engine, never averaged:
 ~+$750 cycle net at 92% ever-TGE odds over the multi-year cycle vs ~-$680 at
-22% 12m odds (only a launch within 12m priced in). The live What-If holds ever p fixed: its hold slider only lengthens carry/labour wait, so "ever-odds cycle net (hold 1.0y)" is the same ever-odds scenario, not a 1Y return; break-even wait <= 1.6y,
+22% 12m odds (only a launch within 12m priced in). The live What-If holds ever p fixed: its hold slider only lengthens carry/labour wait, so "ever-odds net (1.0y)" is the same ever-odds scenario, not a 1Y return; break-even wait <= 1.6y,
 EV band P25-P75 $1.2M-$15.9M around
 $3.8M EV. The EV leader (Veda, $44.3M EV on $1.56B TVL) is shown beside it
 and marked TVL DILUTED at $25K: biggest expected value is not the best

@@ -330,7 +330,7 @@
       $('wi-tlab').textContent = state.wi.T.toFixed(2) + 'y';
       var wiNetHr = Math.round(m.net / BASE_HOURS);
       var wiPreLaborHr = Math.round((m.net + BASE_HOURS * WAGE) / BASE_HOURS);
-      $('wi-out').innerHTML = '<span>Ever-odds cycle net (hold ' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> · ' + signedHr(wiNetHr) +
+      $('wi-out').innerHTML = '<span>Ever-odds net (' + state.wi.T.toFixed(1) + 'y) <b>' + signed(m.net) + '</b> · ' + signedHr(wiNetHr) +
         ' net</span>' + verdictPill(m.badge) + '<span class=wi-sub>Deploy ' + compact(m.dep) + ' · Gross ' + (m.g * 100).toFixed(1) +
         '% · $' + wiPreLaborHr + ' per labor hour pre-labor</span>';
     }
