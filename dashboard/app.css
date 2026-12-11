@@ -37,11 +37,11 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .hero-head .split-line{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hero-head .split-line b{color:var(--text)}
 .hero-cards{display:grid;grid-template-columns:65fr 35fr;gap:10px;margin-top:6px}
-.hero-main{border-color:#3fb95066;background:linear-gradient(180deg,#16241c,#141b28)}
+.hero-main{border-color:#3fb95066;background:linear-gradient(180deg,#16241c,#141b28);display:flex;flex-direction:column;justify-content:center;gap:2px}
 .hero-main .l1{font-size:15px}
 .fn-card.hero-main .l2 .kpi{font-size:26px}
-.runners{display:flex;flex-direction:column;gap:6px}
-.run-row{display:flex;align-items:baseline;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden}
+.runners{display:flex;flex-direction:column;gap:4px}
+.run-row{display:flex;align-items:baseline;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 12px;height:28px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden}
 .run-row:hover{border-color:var(--green)}
 .run-name{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .run-net{font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
@@ -149,7 +149,7 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .fit dt{color:var(--muted)}.fit dd{margin:0;font-variant-numeric:tabular-nums}
 @media (max-width:1350px){
   .topbar{height:52px}.evidence{height:68px}.ribbon{height:56px}.hero{height:116px}
-  .fn-card{height:86px}.toolbar{height:36px}
+  .fn-card{height:86px}.run-row{height:26px;padding:3px 12px}.toolbar{height:36px}
   .split{grid-template-columns:minmax(0,1fr) 444px;height:calc(100vh - 360px)}
   .ribbon .side{font-size:10.5px;line-height:1.35}
   .dossier{padding:10px 14px}

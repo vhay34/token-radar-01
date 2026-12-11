@@ -107,9 +107,9 @@
     evCard('TOKEN ODDS AUC · ECE', cv.auc.toFixed(3) + '<span class="unit"> · </span>' + cv.ece5.toFixed(3),
       'Brier ' + cv.brier.toFixed(3) + ' vs base ' + O.null_brier.toFixed(3) + ' · BSS +' + (cv.bss * 100).toFixed(1) +
       '% · placebo ' + O.placebo.auc_mean.toFixed(3)) +
-    '<div class="ev-card"><div class="lab">758 LEDGER · STRICT 12M</div><div class="val">758<span class="unit"> → </span>' +
-      AC.board + '<span class="unit"> · </span>' + A.farm.farm12 + '/' + D.rows.length + '<span class="unit"> 12m</span></div><div class="sub">' +
-      A.farm.marginal + ' marginal · ' + A.farm.skip + ' skip · ' + A.farm.net_positive + ' net-positive</div><div class="segbar">' +
+    '<div class="ev-card"><div class="lab">758 LEDGER · STRICT 12M</div><div class="val">' + AC.total +
+      '<span class="unit"> protocols · </span>' + A.farm.farm12 + '/' + D.rows.length + '<span class="unit"> 12m</span></div><div class="sub">' +
+      AC.board + ' board · ' + A.farm.marginal + ' marginal · ' + A.farm.skip + ' skip</div><div class="segbar">' +
       seg(AC.board, '#3fb950') + seg(AC.priced, '#58a6ff') + seg(AC.unpriced_record, '#d29922') +
       seg(AC.pretoken_excluded, '#8b949e') + '</div></div>';
 
