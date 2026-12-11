@@ -15,26 +15,27 @@
     <button class="tab" data-tab="live" role="tab" aria-selected="false">Live Comps <span id="count-live"></span></button>
     <button class="tab" data-tab="audit" role="tab" aria-selected="false">Model Audit</button>
   </nav>
-  <div class="auditline" id="auditline"></div>
+  <div class="badges" id="badges"></div>
 </header>
 <section id="view-radar" class="view">
-  <div class="hero" id="hero" aria-label="Top cycle-farm actions"></div>
-  <div class="proof" id="proof" aria-label="Out-of-sample proof strip"></div>
+  <div class="evidence" id="evidence" aria-label="Out-of-sample evidence"></div>
+  <div class="ribbon" id="ribbon" aria-label="Accounting and stepwise validation"></div>
+  <div class="hero" id="hero" aria-label="EV leader and top yield actions"></div>
   <div class="toolbar" role="search">
     <div class="seg" id="sort-pills" role="group" aria-label="Sort board">
-      <button data-sort="ev" class="pill" title="By EV: expected value desc (board.json rank)">By EV</button>
-      <button data-sort="yield" class="pill active" title="By $25K Yield: 1-cycle net desc (default; row 1 = hero card 1)">By $25K Yield</button>
+      <button data-sort="ev" class="pill active" title="By EV: expected value desc (board.json rank)">By EV</button>
+      <button data-sort="yield" class="pill" title="By Yield: 1-cycle net desc">By Yield</button>
       <button data-sort="size" class="pill" title="By TVL desc">By TVL</button>
     </div>
     <div class="seg" id="scope-pills" role="group" aria-label="Filter board">
       <button data-scope="all" class="pill active">All 200</button>
-      <button data-scope="cycleplus" class="pill" id="scope-cycleplus">Cycle-farm</button>
-      <button data-scope="skip" class="pill" id="scope-skip">Skip-diluted</button>
+      <button data-scope="marginal" class="pill" id="scope-marginal">Marginal</button>
+      <button data-scope="skip" class="pill" id="scope-skip">Skip</button>
     </div>
     <div class="tools-r">
       <input id="q" type="search" placeholder="Search protocol or slug" aria-label="Search protocol">
       <select id="scope-sel" aria-label="Scope">
-        <option value="all">All scopes</option>
+        <option value="all">All scopes 200</option>
         <option value="watchlist">Watchlist 40</option>
         <option value="offlist">Off-List 18</option>
       </select>
@@ -45,11 +46,11 @@
   <div class="split">
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
-        <colgroup><col style="width:13%"><col style="width:24%"><col style="width:11%"><col style="width:10%"><col style="width:23%"><col style="width:19%"></colgroup>
-        <thead><tr><th>Yield/EV (CI)</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / cross-sectional peer-tokened share at current age (not a future ever-TGE probability)">Odds</th><th class="num" title="Implied EV with conformal P25-P75 interval (log scale); P10-P90 in inspector">Implied EV (P25–P75)</th><th class="num" title="1-cycle expected net at cross-sectional peer-tokened odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">1-Cycle Net + Tier</th></tr></thead>
+        <colgroup><col style="width:10%"><col style="width:20%"><col style="width:11%"><col style="width:9%"><col style="width:20%"><col style="width:11%"><col style="width:7%"><col style="width:12%"></colgroup>
+        <thead><tr><th>Rank + CI</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num" title="12-month timing heuristic / calibrated ever-TGE peer odds">Odds 12M/Ever</th><th class="num" title="Implied EV with conformal P25-P75 range bar (log scale)">Implied EV</th><th class="num" title="1-cycle expected net at ever-TGE odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">25K Net (1Y)</th><th class="num" title="Rank by 1-cycle net desc">Yield #</th><th>Verdict</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Default By $25K Yield (row 1 = hero card 1); board.json ranks By EV (if-launched × peer-tokened share). Tiers: CYCLE-FARM = 1-cycle net &gt; $0 at cross-sectional peer-tokened odds; WATCH = gross beats the 4.5% T-bill, net does not clear labour; SKIP-DILUTED = gross ≤ T-bill. Strict 12m: 0/200 pass. Deploy min($25k, 0.25% TVL), 20% drop share; cycle nets are not annualized.</p>
+      <p class="hint">Board ranks By EV (if-launched value × peer launch odds); Yield # ranks the same rows by 1-cycle net. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share, 4.5% T-bill + 12h labor ($300) over a 1yr carry; cycle nets use ever-TGE odds and are not annualized. FARM (12M) requires a positive 12m-odds stress net; CONDITIONAL requires surviving a 2-year carry.</p>
     </div>
     <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
   </div>
