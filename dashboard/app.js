@@ -55,7 +55,7 @@
     '<div class="kpi"><h3>Launch Odds</h3><b>AUC ' + cv.auc.toFixed(3) + '</b><span>BSS +' + (cv.bss * 100).toFixed(1) + '% · ECE ' + cv.ece5.toFixed(3) + ' · N=' + O.n_odds + '</span></div>' +
     '<div class="kpi"><h3>Integrity</h3><b>0 Leak Hits</b><span>Grouped CV · Placebo PASS</span></div>' +
     '<div class="kpi"><h3>Farm Hurdle</h3><b>4.5% + $300/yr</b><span>s=20% · 0.25% TVL cap · 1-yr cycle</span></div>' +
-    '<div class="kpi click" id="kpi-decisions" title="Show FARM NOW rows By Yield"><h3>Decisions</h3><b style="font-size:13.5px"><span class="g">' + A.farm.farm_now + ' FARM</span> / ' + A.farm.marginal + ' MARG / ' + A.farm.skip + ' SKIP</b><span>sum 200 · click FARM NOW</span></div>';
+    '<div class="kpi click" id="kpi-decisions" title="Show FARM NOW rows By Yield"><h3>Decisions</h3><b class="decisions"><span class="g">' + A.farm.farm_now + ' FARM</span> / ' + A.farm.marginal + ' MARG / ' + A.farm.skip + ' SKIP</b><span>sum 200 · click FARM NOW</span></div>';
   $('scope-farm').textContent = 'Farm Now ' + A.farm.farm_now;
 
   // ---- tabs ----
@@ -74,10 +74,21 @@
   var farmTop = D.rows.filter(function (r) { return r.econ.verdict === 'FARM NOW'; })
     .sort(function (a, b) { return b.econ.netUsd - a.econ.netUsd || b.econ.yDrop - a.econ.yDrop || b.ev_usd - a.ev_usd; }).slice(0, 3);
   var actionRank = new Map(farmTop.map(function (r, i) { return [r.slug, i + 1]; }));
-  $('farmnow').innerHTML =
-    '<h2>Where to Deploy $25k Today — Top 3 Net-Yield Actions <span>(0.25% TVL cap · 4.5% T-bill &amp; $300/yr labour · 1-yr cycle)</span></h2>' +
+  var topAction = farmTop[0];
+  function k1(n) { return '$' + (n / 1000).toFixed(1) + 'K'; }
+  var hero = '';
+  if (topAction) {
+    var deploy = topAction.econ.deployUsd;
+    var idle = Math.max(0, 25000 - deploy);
+    hero = '<p class="hero"><strong>Single top action today:</strong> deploy <b>' + k1(deploy) + '</b> of your $25K to <b>' + esc(topAction.name) + '</b> ' +
+      '(<b class="net">+' + signedUsd(topAction.econ.netUsd) + '/yr · $' + Math.round(topAction.econ.usdPerHr) + '/hr</b> net after 4.5% T-bill &amp; $300/yr labour' +
+      (idle > 0 ? '; 0.25% TVL cap — idle ' + k1(idle) + ' stays in T-bills' : '') + '). <span class="inspect">Select any card to inspect.</span></p>';
+  }
+  $('farmnow').innerHTML = hero +
     '<div class="fn-cards">' + farmTop.map(function (r, i) {
-      return '<div class="fn-card" data-slug="' + esc(r.slug) + '"><div class="l1"><span class="act">ACTION #' + (i + 1) + ' · EV #' + r.rank + '</span> ' + esc(r.name) + '</div>' +
+      return '<div class="fn-card ' + (i === 0 ? 'top' : 'secondary') + '" data-slug="' + esc(r.slug) + '"><div class="l1">' +
+        (i === 0 ? '<span class="topbadge">TOP ACTION</span> ' : '') +
+        '<span class="act">ACTION #' + (i + 1) + ' · EV #' + r.rank + '</span> ' + esc(r.name) + '</div>' +
         '<div class="l2">' + signedUsd(r.econ.netUsd) + '/yr · $' + Math.round(r.econ.usdPerHr) + '/hr</div>' +
         '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · Gross ' + (r.econ.yDrop * 100).toFixed(1) + '% · Odds ' + (r.peer_odds * 100).toFixed(0) + '% · TVL ' + compact(r.tvl_usd) +
         (r.change_7d !== null && r.change_7d < -5 ? ' · <span class="out">7d ' + r.change_7d.toFixed(1) + '%</span>' : '') + '</div></div>';
