@@ -17,15 +17,15 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .view{padding:6px 20px 6px}
 .hidden{display:none}
 .evidence{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:74px;margin-bottom:6px}
-.ev-card{background:linear-gradient(180deg,#182233,#141b28);border:1px solid var(--line);border-top:2px solid var(--teal);border-radius:8px;padding:6px 10px;overflow:hidden}
+.ev-card{background:linear-gradient(180deg,#182233,#141b28);border:1px solid var(--line);border-top:2px solid var(--teal);border-radius:8px;padding:5px 10px;overflow:hidden;min-width:0}
 .ev-card .lab{font-size:9.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);white-space:nowrap}
-.ev-card .val{font-size:17px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-card .val{font-size:17px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ev-card .val .unit{font-size:11px;color:var(--muted);font-weight:600}
-.ev-card .sub{font-size:10px;color:var(--muted);line-height:1.3}
+.ev-card .sub{font-size:10px;color:var(--muted);line-height:1.25}
 .segbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:3px}
 .segbar span{display:block;height:100%}
 .ribbon{display:flex;height:54px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden}
-.ribbon .side{padding:5px 12px;font-size:11px;line-height:1.45;color:var(--muted);overflow:hidden}
+.ribbon .side{padding:4px 12px;font-size:11px;line-height:1.4;color:var(--muted);overflow:hidden;min-width:0}
 .ribbon .left{flex:55;border-right:1px solid var(--line)}
 .ribbon .right{flex:45}
 .ribbon b{color:var(--text);font-weight:600}
@@ -34,10 +34,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 .hero{height:122px;margin-bottom:6px}
 .hero-head{display:flex;align-items:baseline;gap:14px;height:20px}
 .hero-head h2{margin:0;font-size:13.5px;white-space:nowrap}
-.hero-head .split-line{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-head .split-line{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hero-head .split-line b{color:var(--text)}
 .hero-cards{display:grid;grid-template-columns:1.18fr 1fr 1fr 1fr 1fr;gap:10px;margin-top:6px}
-.fn-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;height:92px;padding:9px 13px;cursor:pointer}
+.fn-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;height:92px;padding:9px 13px;cursor:pointer;min-width:0;overflow:hidden}
 .fn-card:hover{border-color:var(--green)}
 .fn-card.sel{border:2px solid var(--green);padding:8px 12px}
 .fn-card.anchor{background:#1a1f38;border:1px solid #818cf866}
@@ -63,7 +63,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system
 #scope-sel{width:112px}
 #cat{width:124px}
 #chain{width:108px}
-.split{display:grid;grid-template-columns:1fr 526px;gap:16px;align-items:start;height:calc(100vh - 378px);min-height:400px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 526px;gap:16px;align-items:start;height:calc(100vh - 378px);min-height:400px}
 .ledger{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;height:100%}
 table{border-collapse:collapse;width:100%;font-size:13px}
 .board-table{table-layout:fixed;font-size:12px}
@@ -141,7 +141,8 @@ tbody tr.sel{background:var(--row-hi);box-shadow:inset 3px 0 0 var(--accent)}
 @media (max-width:1350px){
   .topbar{height:52px}.evidence{height:68px}.ribbon{height:52px}.hero{height:116px}
   .fn-card{height:86px}.toolbar{height:36px}
-  .split{grid-template-columns:1fr 444px;height:calc(100vh - 360px)}
+  .split{grid-template-columns:minmax(0,1fr) 444px;height:calc(100vh - 360px)}
+  .ribbon .side{font-size:10.5px;line-height:1.35}
   .ev-card .val{font-size:15px}
 }
 @media (max-width:1100px){.valid{grid-template-columns:1fr}}

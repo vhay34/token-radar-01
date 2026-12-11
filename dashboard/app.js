@@ -118,7 +118,7 @@
       '<span class="unit"> cond · </span>' + A.farm.marginal,
       'marginal · ' + A.farm.skip + ' skip · ' + A.farm.net_positive + ' net-positive ever-odds');
 
-  var never = AC.never_ranked_top.slice(0, 4).map(function (n) {
+  var never = AC.never_ranked_top.slice(0, 3).map(function (n) {
     return esc(n.name) + ' ' + compact(n.tvl_usd);
   }).join(' · ');
   $('ribbon').innerHTML =
@@ -165,7 +165,7 @@
       ']) but is ' + badgeLabel(evLeader.display_verdict) + ' at $25K — deploy <b>' + k1(dep0) + '</b> to <b>' +
       esc(topAction.name) + '</b> (' + signed(topAction.econ.netUsd) + ' cycle)' +
       (tbill > 0 ? ' + <b>' + k1(tbill) + '</b> T-bills (0.25% TVL cap)' : '') +
-      ' · ever-TGE screen, not annualized · ' + A.farm.farm12 + '/' + D.rows.length + ' pass strict 12m</span></div>';
+      ' · ' + A.farm.farm12 + '/' + D.rows.length + ' pass strict 12m</span></div>';
   }
   var anchorCard = '<div class="fn-card anchor" data-slug="' + esc(evLeader.slug) + '">' +
     '<div class="l1">#1 EV ' + esc(evLeader.name) + ' <span class="tag">EV LEADER</span></div>' +
