@@ -11,7 +11,7 @@
 <header class="mast">
   <div class="title">
     <h1>Token Radar</h1>
-    <p class="sub">Pre-token launch odds, valuation, and $25k 1-cycle net-yield decisions.</p>
+    <p class="sub">Pre-token launch odds, valuation, and $25k 1-cycle ever-TGE net decisions (20% drop share, 12h @ $25/h — not annualized).</p>
   </div>
   <p class="prov" id="prov"></p>
 </header>
@@ -44,10 +44,10 @@
     <div class="ledger" tabindex="0" aria-label="Ranked board">
       <table class="board-table">
         <colgroup><col style="width:88px"><col><col style="width:102px"><col style="width:70px"><col style="width:76px"><col style="width:54px"><col style="width:64px"><col style="width:60px"><col style="width:44px"><col style="width:94px"></colgroup>
-        <thead><tr><th>Rank</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num">If-Launch</th><th class="num">12M/Ever</th><th class="num">EV</th><th class="num">Rank CI</th><th class="num">Net $/Yr</th><th class="num">$/Hr</th><th>Action</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Protocol</th><th class="num">TVL / 7D</th><th class="num">If-Launch</th><th class="num">12M/Ever</th><th class="num">EV</th><th class="num">Rank CI</th><th class="num" title="1-cycle expected net at ever-TGE odds minus 1yr T-bill (4.5%) &amp; 12h labor ($300); not annualized">Net Cycle</th><th class="num" title="Implied hourly return over 12h/cycle above 4.5% T-bill; &gt;$25/hr = FARM NOW">$/Hr</th><th>Action</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="hint">Default view By Yield (net farm yield); board.json stays ranked By EV (if-launched value × peer launch odds) — the Rank column shows view rank / EV rank. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share, 4.5% T-bill + $300/yr labour over a 1-year cycle.</p>
+      <p class="hint">Default view By Yield (1-cycle net); board.json stays ranked By EV (if-launched value × peer launch odds) — the Rank column shows view rank / EV rank. One farm engine: deploy min($25k, 0.25% of TVL), 20% drop share, 4.5% T-bill + 12h labor ($300) over a 1yr carry; cycle nets use ever-TGE odds and are not annualized.</p>
     </div>
     <aside class="dossier" id="dossier" aria-label="Protocol dossier" aria-live="polite"></aside>
   </div>

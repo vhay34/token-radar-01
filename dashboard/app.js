@@ -3,8 +3,10 @@
 // Comps, Model Audit. Board.json ranks By EV (if-launched x peer odds); the
 // default view is By Yield (net farm yield), By EV / By Size one click away.
 // One farm engine everywhere: deploy min($25k, 0.25% of TVL), g = p*s*V/TVL,
-// Net after the 4.5% T-bill + $300/yr labour. What-If is closed-form partial
-// equilibrium (p fixed, V scaled by k^beta) and defaults reproduce the row.
+// 1-cycle net at ever-TGE odds minus 1yr 4.5% T-bill + 12h labor (not
+// annualized). What-If is closed-form partial equilibrium (p fixed, V scaled
+// by k^beta, hold horizon T with compounded carry) and defaults reproduce
+// the row exactly.
 (function () {
   'use strict';
   var D = window.TOKEN_RADAR;
@@ -30,20 +32,50 @@
   function verdictPill(v) { var l = badgeLabel(v); return '<span class="vd ' + l.replace(/\s+/g, '-') + '">' + l + '</span>'; }
 
   // ---- closed-form economics (mirrors lib/model.ts farmEcon + What-If) ----
+  // T = hold horizon in years (default 1): carry compounds at 4.5% and labor
+  // is 12h per year held. At T=1 this is exactly the stored row economics.
   var K_STOPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
-  function econ(row, s, k) {
+  function econ(row, s, k, T) {
+    T = T || 1;
     var p = clamp(row.peer_odds, 0, 1);
     var tvl = k * row.tvl_usd;
     var v = row.if_launched_usd * Math.pow(k, D.model.beta);
     var dep = Math.min(25000, 0.0025 * tvl);
     var g = p * v * s / tvl;
-    var hr = dep * (g - 0.045) / 12;
-    var net = dep * (g - 0.045) - 300;
-    var tier = net > 0 ? 'FARM NOW' : g > 0.045 ? 'MARGINAL' : 'SKIP';
+    var carry = Math.pow(1.045, T) - 1;
+    var hr = (dep * g - dep * carry) / (12 * T);
+    var net = dep * g - dep * carry - 300 * T;
+    var tier = net > 0 ? 'FARM NOW' : g > carry ? 'MARGINAL' : 'SKIP';
     var badge = tier === 'SKIP' && tvl >= 1e9 ? 'TVL DILUTED' : tier;
     return { tvl: tvl, v: v, ev: p * v, dep: dep, g: g, hr: hr, net: net, tier: tier, badge: badge };
   }
   window.TOKEN_RADAR_ECON = econ;
+
+  // ---- timing diagnostics (on-the-fly from stored fields; pure carry
+  // accounting, no fitted hazard): breakeven wait clock, breakeven 1yr odds,
+  // and 2yr / 12m-odds / half-drop-share stress nets ----
+  function diag(row) {
+    var e = row.econ, dep = e.deployUsd, g = e.yDrop;
+    var p = clamp(row.peer_odds, 0, 1);
+    var gross = dep * g;
+    var tbe = null;
+    if (e.netUsd > 0 && gross > 0) {
+      var lo = 1, hi = 10;
+      for (var i = 0; i < 40; i++) {
+        var mid = (lo + hi) / 2;
+        if (dep * (Math.pow(1.045, mid) - 1) + 300 * mid < gross) lo = mid; else hi = mid;
+      }
+      tbe = (lo + hi) / 2;
+    }
+    return {
+      tbe: tbe,
+      pbe: gross > 0 ? Math.min(1, p * (0.045 * dep + 300) / gross) : null,
+      net2: gross - dep * (Math.pow(1.045, 2) - 1) - 600,
+      net12: dep * (g * (p > 0 ? row.p_12m / p : 0) - 0.045) - 300,
+      nets10: dep * (0.5 * g - 0.045) - 300
+    };
+  }
+  window.TOKEN_RADAR_DIAG = diag;
 
   // ---- status bar + header (trust badges, no error-rate cover) ----
   var cv = O.cv[0];
@@ -51,9 +83,8 @@
   $('statusbar').innerHTML =
     'SNAPSHOT 2026-11-14 · <b>' + ac0.total + ' ≥$5M</b> · BOARD <b>' + D.rows.length + ' (' + (ac0.watchlist + ac0.early_sel) + ' MAIN + ' + ac0.off_list + ' OFF-LIST)</b>' +
     ' · ODDS AUC <b>' + cv.auc.toFixed(3) + ' (N=' + O.n_odds + ')</b> · <b>0 LEAK HITS</b>' +
-    ' · HURDLE <b>4.5% + $300/yr (&gt;$25/hr)</b>' +
-    ' · <span class="g">' + A.farm.farm_now + ' FARM NOW</span> · ' + A.farm.marginal + ' MARGINAL · ' + A.farm.skip + ' SKIP' +
-    (D.board_sha8 ? ' · SHA8 ' + esc(D.board_sha8) : '');
+    ' · 1-CYCLE HURDLE <b>4.5% + 12H ($300)</b>' +
+    ' · <span class="g">' + A.farm.farm_now + ' FARM NOW</span> · ' + A.farm.marginal + ' MARGINAL · ' + A.farm.skip + ' SKIP';
   $('prov').innerHTML =
     'Model: grouped-CV peer odds (AUC ' + cv.auc.toFixed(3) + ', BSS +' + (cv.bss * 100).toFixed(1) + '%, ECE ' + cv.ece5.toFixed(3) + ') + TVL power law (N=' + V.n_fit + ').<br>' +
     'Sealed 14 Nov 2026 snapshot — zero special-casing.';
@@ -85,25 +116,30 @@
   if (topAction) {
     var deploy = topAction.econ.deployUsd;
     var tbill = Math.max(0, 25000 - deploy);
+    var td = diag(topAction);
     hero = '<h2>Where to Deploy $25k Today</h2>' +
       '<p class="hero"><strong>Top $25K allocation:</strong> deploy <b>' + k1(deploy) + '</b> to <b>' + esc(topAction.name) + '</b> ' +
-      '(<b class="net">+' + signedUsd(topAction.econ.netUsd) + '/yr · $' + Math.round(topAction.econ.usdPerHr) + '/hr</b> net above 4.5% T-bill &amp; $300/yr labor)' +
-      (tbill > 0 ? ' + keep <b>' + k1(tbill) + '</b> in 4.5% T-bills (0.25% TVL cap)' : ' — full ticket under the 0.25% TVL cap') +
-      '. <span class="inspect">Select any card to inspect.</span></p>';
+      '(<b class="net">+' + signedUsd(topAction.econ.netUsd) + ' 1-cycle net · $' + Math.round(topAction.econ.usdPerHr) + '/hr</b> on 12h @ $25/h, 20% drop share, above 4.5% T-bill)' +
+      (tbill > 0 ? ' + keep <b>' + k1(tbill) + '</b> in 4.5% T-bills (0.25% TVL cap)' : ' — full ticket under the 0.25% TVL cap') + '.</p>' +
+      '<p class="hero2">Horizon &amp; timing check: cycle nets use calibrated ever-TGE odds with 1yr carry (not annualized); ' +
+      esc(topAction.name) + ' breaks even up to ' + td.tbe.toFixed(1) + 'y wait (2yr carry ' + signedUsd(td.net2) +
+      '; uncalibrated 12m-odds stress ' + signedUsd(td.net12) + ' — ' + A.farm.stress_farm_now + '/' + D.rows.length +
+      ' pass strict 12m hurdle). <span class="inspect">Select any card to inspect.</span></p>';
   }
   $('farmnow').innerHTML = hero +
     '<div class="fn-cards">' + farmTop.map(function (r, i) {
+      var rd = diag(r);
       return '<div class="fn-card' + (i === 0 ? ' top' : '') + '" data-slug="' + esc(r.slug) + '"><div class="l1">#' + (i + 1) + ' ' + esc(r.name) +
         (i === 0 ? ' <span class="topbadge">TOP ACTION</span>' : '') + '</div>' +
-        '<div class="l2">+' + signedUsd(r.econ.netUsd) + '/yr · $' + Math.round(r.econ.usdPerHr) + '/hr</div>' +
-        '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · 12m ' + (r.p_12m * 100).toFixed(0) + '% (ever ' + (r.peer_odds * 100).toFixed(0) + '%) · TVL ' + compact(r.tvl_usd) + '</div></div>';
+        '<div class="l2">+' + signedUsd(r.econ.netUsd) + ' cycle · $' + Math.round(r.econ.usdPerHr) + '/hr (12h)</div>' +
+        '<div class="l3">Deploy ' + compact(r.econ.deployUsd) + ' · BE ≤' + rd.tbe.toFixed(1) + 'y · 12m ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</div></div>';
     }).join('') + '</div>';
   document.querySelectorAll('#farmnow .fn-card').forEach(function (c) {
     c.addEventListener('click', function () { select(c.getAttribute('data-slug')); });
   });
 
   // ---- state, filters, sorts ----
-  var state = { q: '', scope: 'all', cat: '', chain: '', sort: 'yield', sel: null, wi: { s: 0.2, kIdx: 3 } };
+  var state = { q: '', scope: 'all', cat: '', chain: '', sort: 'yield', sel: null, wi: { s: 0.2, kIdx: 3, T: 1 } };
   var cats = [...new Set(D.rows.map(function (r) { return r.category; }).filter(Boolean))].sort();
   var chains = [...new Set(D.rows.flatMap(function (r) { return r.chains; }))].sort();
   cats.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; $('cat').appendChild(o); });
@@ -164,21 +200,29 @@
     }).join('');
     var chainTxt = row.chains.slice(0, 3).join(', ') + (row.chains.length > 3 ? ' +' + (row.chains.length - 3) + ' more' : '');
     var act = actionRank.get(row.slug);
+    var dg = diag(row);
     $('dossier').innerHTML =
       '<h2>' + (act ? '#' + act + ' Action · EV #' + row.rank : 'EV #' + row.rank) + ' ' + esc(row.name) + verdictPill(row.display_verdict) + '</h2>' +
       '<p class="meta">' + esc(row.slug) + ' · ' + esc(row.category) + ' · TVL ' + compact(row.tvl_usd) + ' (7d ' + pct(row.change_7d) + ')' +
       ' · age ' + ageFmt(row.age_days) + ' · chains: ' + esc(chainTxt) +
       (row.change_7d !== null && row.change_7d < -5 ? ' · <span class="neg">outflow 7d ' + row.change_7d.toFixed(1) + '%</span>' : '') + '</p>' +
-      '<h3>Probabilities &amp; $25k economics</h3><div class="kv">' +
-      '<span class="lab">12-month launch probability</span><span class="v">' + (row.p_12m * 100).toFixed(1) + '%</span>' +
-      '<span class="lab">Category peer launch rate (ever)</span><span class="v">' + (row.peer_odds * 100).toFixed(1) + '%</span>' +
+      '<h3>Probabilities &amp; $25k cycle economics (not annualized)</h3><div class="kv">' +
+      '<span class="lab">Ever-TGE peer odds (calibrated)</span><span class="v">' + (row.peer_odds * 100).toFixed(1) + '%</span>' +
+      '<span class="lab">12m timing heuristic (uncalibrated)</span><span class="v">' + (row.p_12m * 100).toFixed(1) + '%</span>' +
       '<span class="lab">Expected value (if-launched × p)</span><span class="v">' + usd(row.ev_usd) + '</span>' +
       '<span class="lab">Deployable (0.25% TVL cap)</span><span class="v">' + usd(e.deployUsd) + '</span>' +
-      '<span class="lab">Net 1-cycle yield</span><span class="v">' + signedUsd(e.netUsd) + '/yr · ' + signedUsd(e.usdPerHr) + '/hr</span>' +
-      '<span class="lab">Gross 1-cycle yield</span><span class="v">' + pct2(e.yDrop) + '/yr</span></div>' +
-      '<p class="formnote">Net = Gross (' + pct2(e.yDrop) + '/yr) − 4.5% T-bill − $300/yr labor; $/hr includes $25/hr reservation wage.</p>' +
+      '<span class="lab">1-cycle net (ever p, 1yr carry)</span><span class="v">' + signedUsd(e.netUsd) + ' · ' + signedUsd(e.usdPerHr) + '/hr (12h)</span>' +
+      '<span class="lab">Gross 1-cycle / Breakeven wait</span><span class="v">' + pct2(e.yDrop) + ' · ' + (dg.tbe === null ? '—' : '≤' + dg.tbe.toFixed(2) + 'y') + '</span></div>' +
+      '<p class="formnote">Net = Gross (20% drop, ever p) − 4.5% T-bill (1yr) − 12h×$25 labor ($300); breaks even at p ≥ ' +
+      (dg.pbe === null ? '—' : Math.round(dg.pbe * 100) + '%') + ' (1yr)' +
+      (dg.tbe === null ? ' — no breakeven wait at current odds.' : ' or wait ≤ ' + dg.tbe.toFixed(2) + 'y.') + '</p>' +
+      '<p class="stress">Stress checks: 2yr hold ' + signedUsd(dg.net2) + ' · 12m-odds ' + signedUsd(dg.net12) +
+      ' · 10% drop ' + signedUsd(dg.nets10) + ' (' + A.farm.stress_farm_now + '/' + D.rows.length + ' pass strict 12m hurdle)</p>' +
       '<h3>Nearest live peers — category N=' + liveCatN + '</h3><div class="peers">' + peerLines +
-      '<p class="frame">Peers land ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× of TVL estimate (IQR) — wide on purpose: the model ranks, it does not price.</p></div>' +
+      '<p class="frame">Peers land ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× of TVL estimate (IQR) — wide on purpose: the model ranks, it does not price.</p>' +
+      '<p class="limits">Cross-sectional peer odds reflect cohort ever-launch rate (no TGE-date survival hazard; older tokenless protocols carry survivor-delay risk). ' +
+      'Valuation IQR ' + V.loo_band.p25.toFixed(2) + '×–' + V.loo_band.p75.toFixed(2) + '× and rank CI [' + row.rank_lo + '–' + row.rank_hi +
+      '] mean headline net is a relative screen, not a point forecast.</p></div>' +
       '<h3>If-launched value — factor waterfall</h3><div class="wf">' +
       '<span>TVL power-law base</span><span class="v">' + usd(row.model.base_usd) + '</span>' +
       '<span>Category ' + esc(row.category) + '</span><span class="v">' + mult(Math.exp(row.model.delta)) + '</span>' +
@@ -189,21 +233,24 @@
       '<div class="sliders">' +
       '<label>Airdrop share s <span class="val" id="wi-slab"></span><input type="range" id="wi-s" min="5" max="35" step="1" value="20"></label>' +
       '<label>TVL shock k <span class="val" id="wi-klab"></span><input type="range" id="wi-k" min="0" max="7" step="1" value="3"></label>' +
+      '<label>Hold horizon <span class="val" id="wi-tlab"></span><input type="range" id="wi-t" min="0.5" max="3" step="0.25" value="1"></label>' +
       '<button id="wi-reset">Reset</button></div>' +
       '<div class="wi-out" id="wi-out"></div></div>';
-    state.wi = { s: 0.2, kIdx: 3 };
+    state.wi = { s: 0.2, kIdx: 3, T: 1 };
     function updateWi() {
       var k = K_STOPS[state.wi.kIdx];
-      var m = econ(row, state.wi.s, k);
+      var m = econ(row, state.wi.s, k, state.wi.T);
       $('wi-slab').textContent = Math.round(state.wi.s * 100) + '%';
       $('wi-klab').textContent = k.toFixed(2) + '×';
-      $('wi-out').innerHTML = 'EV ' + compact(m.ev) + ' · Deploy ' + compact(m.dep) + ' · Net <b>' + signedUsd(m.net) + '/yr</b> · ' +
-        signedUsd(m.hr) + '/hr · Gross ' + pct2(m.g) + '/yr ' + verdictPill(m.badge);
+      $('wi-tlab').textContent = state.wi.T.toFixed(2) + 'y';
+      $('wi-out').innerHTML = 'EV ' + compact(m.ev) + ' · Deploy ' + compact(m.dep) + ' · ' + state.wi.T.toFixed(1) + 'y Net <b>' + signedUsd(m.net) + '</b> · ' +
+        signedUsd(m.hr) + '/hr (' + Math.round(12 * state.wi.T) + 'h) · Gross ' + pct2(m.g) + ' ' + verdictPill(m.badge);
     }
     $('wi-s').addEventListener('input', function () { state.wi.s = parseInt($('wi-s').value, 10) / 100; updateWi(); });
     $('wi-k').addEventListener('input', function () { state.wi.kIdx = parseInt($('wi-k').value, 10); updateWi(); });
+    $('wi-t').addEventListener('input', function () { state.wi.T = parseFloat($('wi-t').value); updateWi(); });
     $('wi-reset').addEventListener('click', function () {
-      state.wi = { s: 0.2, kIdx: 3 }; $('wi-s').value = 20; $('wi-k').value = 3; updateWi();
+      state.wi = { s: 0.2, kIdx: 3, T: 1 }; $('wi-s').value = 20; $('wi-k').value = 3; $('wi-t').value = 1; updateWi();
     });
     updateWi();
   }
@@ -328,7 +375,7 @@
     O.clamped_p12 + ' board row(s) had raw p_12m outside [0,1] (quadratic-age non-monotonicity at very young ages) and were clamped. ' +
     'Yield kink: sublinear valuation (exponent ' + V.beta.toFixed(2) + ') plus the uniform 0.25% TVL cap puts the mathematical yield optimum near $25k/0.25% = $10M TVL — disclosed, not special-cased.';
   $('verdict-rows').innerHTML =
-    '<tr><td>' + verdictPill('FARM NOW') + '</td><td class="num">' + A.farm.farm_now + '</td><td>Net &gt; $0 after the 4.5% T-bill and $300/yr labour (implied wage above $25/hr).</td></tr>' +
+    '<tr><td>' + verdictPill('FARM NOW') + '</td><td class="num">' + A.farm.farm_now + '</td><td>Net &gt; $0 after the 4.5% T-bill and 12h labour ($300) over the 1yr carry (implied wage above $25/hr).</td></tr>' +
     '<tr><td>' + verdictPill('MARGINAL') + '</td><td class="num">' + A.farm.marginal + '</td><td>Gross beats the T-bill (g &gt; 4.5%) but net ≤ $0 — labour eats the excess.</td></tr>' +
     '<tr><td>' + verdictPill('SKIP') + '</td><td class="num">' + (A.farm.skip - A.farm.skip_tvl) + '</td><td>Gross ≤ 4.5% — fails the T-bill hurdle on capital alone. Watch, don’t farm.</td></tr>' +
     '<tr><td>' + verdictPill('SKIP · TVL') + '</td><td class="num">' + A.farm.skip_tvl + '</td><td>Display variant of SKIP at TVL ≥ $1B: TVL dilution alone blocks the farm. Counts as SKIP (' + A.farm.skip + ' total).</td></tr>';
