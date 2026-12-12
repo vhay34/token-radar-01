@@ -190,9 +190,9 @@
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
       (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · ' + cycleLabel(r0) + '</span></div>' +
       '<div class="l3">Stress: 2yr ' + approx(d0.net2) + ' · 12m ' + approx(d0.net12) +
-      ' · 10% drop ' + approx(d0.nets10) + ' · EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
-      compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
-      ' · EV leader ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
+      ' · 10% drop ' + approx(d0.nets10) + ' · EV ≠ $25K return, P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
+      compact(r0.ev_usd * V.loo_band.p75) + ' around ' + compact(r0.ev_usd) +
+      ' · ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
       ' (' + badgeLabel(evLeader.display_verdict) + ')</div>' +
       '<div class="l4">' + farmPlanLine(r0) + '</div></div>';
   }
@@ -200,7 +200,7 @@
       var rd = diag(r);
       return '<div class="run-row" data-slug="' + esc(r.slug) + '"><span class="run-name">#' + (i + 2) + ' ' +
         esc(r.name) + '</span><span class="run-net">' + signed(r.econ.netUsd) + '</span>' +
-        '<span class="run-sub">' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) +
+        '<span class="run-sub">12m/ever ' + (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) +
         '% · BE ≤' + (rd.tbe ? rd.tbe.toFixed(1) : '—') + 'y · ' + cycleLabel(r) + '</span></div>';
     }).join('') + '</div>';
   $('hero').innerHTML = heroHead + '<div class="hero-cards">' + heroPanel + runners + '</div>';

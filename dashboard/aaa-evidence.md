@@ -90,7 +90,7 @@ conditional cycle net, MARGINAL - CYCLE by a uniform rule (cycle-positive,
 12m-negative): $18.7K Katana DEX plus $6.3K T-bills, ~+$750 cycle net at 92%
 ever-TGE odds. Stress beside it: 2yr ~-$420, 12m ~-$680 (22% odds;
 only a launch within 12m priced in), 10% drop ~-$190. Horizons never averaged. The live What-If holds ever p fixed: its hold slider only lengthens carry/labour wait, so "ever-odds net (1.0y)" is the same ever-odds scenario, not a 1Y return; break-even wait <= 1.6y,
-EV band P25-P75 $1.2M-$15.9M around
+Protocol EV (not a $25K return) band P25-P75 $1.2M-$15.9M around
 $3.8M EV. The EV leader (Veda, $44.3M EV on $1.56B TVL) is shown beside it
 and marked TVL DILUTED at $25K: biggest expected value is not the best
 farm, and the page says so. Runners-up SyncSwap, MetalX Swap and FstSwap
