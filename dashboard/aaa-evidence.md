@@ -6,7 +6,7 @@ value (if-launched value x peer launch odds), shows what a $25K ticket
 actually earns farming each one, and states its own error bars on the cover.
 Every number is computed at runtime from the snapshot; nothing is
 hard-coded per protocol, and screenshots render the same data (cover
-strip carries the board sha256).
+strip shows the bucket sum; checksum in Model Audit).
 
 ## 1. A working radar — full accounting, watchlist covered
 
@@ -84,11 +84,12 @@ Conditional multi-year cycle net = gross - 4.5% 1yr T-bill carry -
 a 5.70% break-even at a full ticket; CONDITIONAL needs a 2-year carry
 survival (0); MARGINAL beats the T-bill on capital (32, of which 19 are
 net-positive at ever-odds); SKIP fails the hurdle (168, incl. 5 TVL-diluted
-giants). The cover action is the top conditional cycle net, labelled MARGINAL - CYCLE
-by a uniform rule (cycle-positive, 12m-negative): deploy $18.7K to Katana DEX plus
-$6.3K T-bills. Two separate horizon scenarios of one engine, never averaged:
-~+$750 cycle net at 92% ever-TGE odds over the multi-year cycle vs ~-$680 at
-22% 12m odds (only a launch within 12m priced in). The live What-If holds ever p fixed: its hold slider only lengthens carry/labour wait, so "ever-odds net (1.0y)" is the same ever-odds scenario, not a 1Y return; break-even wait <= 1.6y,
+giants). The cover verdict is strict-12m first: no deploy, 0/200 pass, $25K stays in
+T-bills. Below it, as a labelled optional multi-year cycle (not 12m), the top
+conditional cycle net, MARGINAL - CYCLE by a uniform rule (cycle-positive,
+12m-negative): $18.7K Katana DEX plus $6.3K T-bills, ~+$750 cycle net at 92%
+ever-TGE odds. Stress beside it: 2yr ~-$420, 12m ~-$680 (22% odds;
+only a launch within 12m priced in), 10% drop ~-$190. Horizons never averaged. The live What-If holds ever p fixed: its hold slider only lengthens carry/labour wait, so "ever-odds net (1.0y)" is the same ever-odds scenario, not a 1Y return; break-even wait <= 1.6y,
 EV band P25-P75 $1.2M-$15.9M around
 $3.8M EV. The EV leader (Veda, $44.3M EV on $1.56B TVL) is shown beside it
 and marked TVL DILUTED at $25K: biggest expected value is not the best
@@ -107,8 +108,7 @@ the top action's plan in full:
 4. Audit carry: expected gross 10.14% conditional on ever-TGE over a
    multi-year cycle at 20% drop share ($1.9K); conditional cycle net
    after 4.5% 1yr carry + $300 labour charged once ~+$750 (not a 1Y
-   return), about +$63 per labor hour net
-   ($88 per labor hour pre-labor vs $25 per labor hour reservation wage).
+   return; per-labor-hour detail, $25 per labor hour reservation wage, stays in the inspector).
    Cost $0.00, 15 min.
 5. Maintain to TGE or break-even wait (<=1.6y), monthly checks inside
    the $300 labour budget; log TVL, 7d, token news. Cost $0.00.

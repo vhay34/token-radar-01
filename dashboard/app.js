@@ -29,7 +29,7 @@
   function signed(n) { return (n < 0 ? '-$' : '+$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
   function signedHr(n) { return (n < 0 ? '-$' : '+$') + Math.abs(n) + ' per labor hour'; }
 
-  // ---- closed-form economics (mirrors lib/model.ts farmEcon + What-If) ----
+  // ---- economics (mirrors lib/model.ts) ----
   var K_STOPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
   function econ(row, s, k, T) {
     T = T || 1;
@@ -50,7 +50,7 @@
   }
   window.TOKEN_RADAR_ECON = econ;
 
-  // ---- timing diagnostics (on-the-fly; pure carry accounting) ----
+  // ---- timing diagnostics ----
   function diag(row) {
     var e = row.econ, dep = e.deployUsd, g = e.yDrop;
     var p = clamp(row.peer_odds, 0, 1);
@@ -116,7 +116,7 @@
     (AC.watchlist + AC.early_sel) + ' + ' + AC.off_list + ' off-list) · <b>' + AC.priced_fit + ' priced</b> fit +' +
     AC.priced_excluded + ' mcap≤0 · <b>' + AC.unpriced_record + ' unpriced</b> record · <b>' +
     AC.pretoken_excluded + ' excluded</b> (' + AC.excluded_category + ' category, ' + AC.excluded_versioned + ' versioned)<br>' +
-    'Never ranked: ' + never + ' · sha256 ' + AC.checksum.slice(0, 8) + '…</div>' +
+    'Never ranked: ' + never + ' · buckets sum to ' + AC.total + ' ✓</div>' +
     '<div class="side right"><b>Stepwise OOS:</b> value flat ×' + V.flat_med_miss.toFixed(2) +
     ' → <span class="ok">+size ×' + sizeStep.med_miss.toFixed(2) + ' ✓</span> → category/growth/age/chains <span class="no">✗</span> (placebo ✗)<br>' +
     'odds AUC ' + O.stepwise[0].auc.toFixed(3) + ' → <span class="ok">+family ' + O.stepwise[1].auc.toFixed(3) +
@@ -138,7 +138,7 @@
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); }); });
 
-  // ---- single hero action panel (65%) + runners-up (35%) ----
+  // ---- hero action panel + runners-up ----
   var evLeader = D.rows[0];
   var yieldTop = D.rows.filter(function (r) { return r.econ.netUsd > 0; })
     .sort(function (a, b) { return b.econ.netUsd - a.econ.netUsd || b.econ.yDrop - a.econ.yDrop || b.ev_usd - a.ev_usd; })
@@ -182,18 +182,18 @@
     var r0 = topAction, d0 = diag(r0);
     var dep0 = r0.econ.deployUsd, tb0 = Math.max(0, 25000 - dep0);
     heroPanel = '<div class="fn-card hero-main" data-slug="' + esc(r0.slug) + '">' +
-      '<div class="l1">Deploy <b>' + k1(dep0) + '</b> to <b>' + esc(r0.name) + '</b>' +
-      (tb0 > 0 ? ' + <b>' + k1(tb0) + '</b> T-bills' : '') +
-      ' <span class="tag">' + cycleLabel(r0) + '</span></div>' +
-      '<div class="l2"><span class="kpi">' + approx(r0.econ.netUsd) + '</span> <span class="hr">· ' +
-      signedHr(netHr(r0.econ.netUsd)) + '</span><span class="netlab"> cycle net at ever-TGE odds (not 1Y) vs ' +
-      approx(d0.net12) + ' at 12m odds — separate scenarios · odds ' +
+      '<div class="l1">12m verdict: <b>no deploy</b> — ' + A.farm.farm12 + '/' + D.rows.length +
+      ' pass strict 12m · <b>$25K stays in T-bills</b> <span class="tag">STRICT 12M</span></div>' +
+      '<div class="l2"><span class="netlab">Optional multi-year cycle, not 12m: <b>' + esc(r0.name) +
+      '</b> ' + k1(dep0) + (tb0 > 0 ? ' + ' + k1(tb0) + ' T-bills' : '') + ' </span>' +
+      '<span class="kpi">' + approx(r0.econ.netUsd) + '</span><span class="netlab"> cycle net · odds ' +
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
-      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y</span></div>' +
-      '<div class="l3">EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
+      (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · ' + cycleLabel(r0) + '</span></div>' +
+      '<div class="l3">Stress: 2yr ' + approx(d0.net2) + ' · 12m ' + approx(d0.net12) +
+      ' · 10% drop ' + approx(d0.nets10) + ' · EV band P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
       compact(r0.ev_usd * V.loo_band.p75) + ' around EV ' + compact(r0.ev_usd) +
-      ' · EV leader: ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
-      ' EV, TVL ' + compact(evLeader.tvl_usd) + ' (' + badgeLabel(evLeader.display_verdict) + ' at $25K)</div>' +
+      ' · EV leader ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
+      ' (' + badgeLabel(evLeader.display_verdict) + ')</div>' +
       '<div class="l4">' + farmPlanLine(r0) + '</div></div>';
   }
   var runners = '<div class="runners">' + yieldTop.slice(1, 4).map(function (r, i) {
@@ -248,7 +248,7 @@
       return '<tr data-slug="' + esc(r.slug) + '" class="' + (state.sel === r.slug ? 'sel' : '') + '">' +
         '<td class="rr">#' + r.rank + ' [' + r.rank_lo + '–' + r.rank_hi + ']</td>' +
         '<td title="' + esc(r.name) + ' · ' + esc(r.category) + ' · ' + esc(r.tier) + ' · ' + esc(r.slug) +
-        '"><span class="pname">' + esc(r.name) + '</span><br><span class="catline">' + esc(r.category) + '</span></td>' +
+        '"><span class="pname">' + esc(r.name) + '</span><span class="catline">' + esc(r.category) + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + '<br><span class="' + (r.change_7d !== null && r.change_7d < 0 ? 'down' : 'pos') + '">' + pct(r.change_7d) + '</span></td>' +
         '<td class="num" title="12m ' + (r.p_12m * 100).toFixed(1) + '% · ever ' + (r.peer_odds * 100).toFixed(1) + '%">' +
         (r.p_12m * 100).toFixed(0) + '%/' + (r.peer_odds * 100).toFixed(0) + '%</td>' +
@@ -498,7 +498,7 @@
     '<dt>Yield kink</dt><dd>Sublinear valuation (exponent ' + V.beta.toFixed(2) + ') plus the 0.25% TVL cap puts the yield optimum near $10M TVL — disclosed, not special-cased. ' +
     O.clamped_p12 + ' board row(s) had raw p_12m outside [0,1] and were clamped.</dd></dl>';
 
-  // ---- deep links + first render (dossier defaults to top yield action) ----
+  // ---- deep links + first render ----
   var h = new URLSearchParams(location.hash.slice(1));
   if (h.get('tab')) showTab(h.get('tab'));
   if (h.get('scope') && ['all', 'marginal', 'skip', 'watchlist', 'offlist', 'early'].indexOf(h.get('scope')) >= 0) setScope(h.get('scope'));
