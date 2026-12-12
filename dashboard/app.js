@@ -190,10 +190,10 @@
       (r0.p_12m * 100).toFixed(0) + '% 12m / ' + (r0.peer_odds * 100).toFixed(0) + '% ever · BE ≤' +
       (d0.tbe ? d0.tbe.toFixed(1) : '—') + 'y · ' + cycleLabel(r0) + '</span></div>' +
       '<div class="l3">Stress: 2yr ' + approx(d0.net2) + ' · 12m ' + approx(d0.net12) +
-      ' · 10% drop ' + approx(d0.nets10) + ' · protocol EV (not $25K return) P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
+      ' · 10% drop ' + approx(d0.nets10) + ' · protocol EV ≠ $25K return, P25–P75 ' + compact(r0.ev_usd * V.loo_band.p25) + '–' +
       compact(r0.ev_usd * V.loo_band.p75) + ' around ' + compact(r0.ev_usd) +
-      ' · EV leader ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
-      ' ≠ $25K return (' + badgeLabel(evLeader.display_verdict) + ')</div>' +
+      ' · leader ' + esc(evLeader.name) + ' ' + compact(evLeader.ev_usd) +
+      ' (' + badgeLabel(evLeader.display_verdict) + ')</div>' +
       '<div class="l4">' + farmPlanLine(r0) + '</div></div>';
   }
   var runners = '<div class="runners">' + yieldTop.slice(1, 4).map(function (r, i) {
